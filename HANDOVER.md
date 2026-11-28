@@ -54,7 +54,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v44`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v45`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -71,7 +71,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | `sub\|<workout>\|<slot>` | Exercise swap history: `h: [{w, v}]`, where week `w` onwards uses name `v` (`null` = back to program) |
 | `sets\|<workout>\|<slot>` | Set-count history in the same `h` format |
 | `_hist\|<meso>` | Snapshot of the plan a past mesocycle used |
-| `_plan`, `_sched`, `_mode` | Workouts (`ex` exercises, `t` names, `m` muscle groups); which workout falls on each weekday (fixed mode); `mode` (`fixed`/`rotate`) and the rotation `order` |
+| `_plan`, `_sched`, `_mode` | Workouts (`ex` exercises, `t` names, `m` muscle groups); which workout falls on each weekday (fixed mode); `mode` (`fixed`/`rotate`), the rotation `order` and weekly `rest` days |
 | `_meta` | Current running week number |
 | `bw\|<date>` | Body-weight entry in kg |
 | `_onb`, `_backup`, `_pbackup` | First-launch done flag; time of the last data backup; time of the last photo backup |
@@ -100,6 +100,7 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 28 Nov | Setup: pick rest days; in rotation, Home shows Rest day with Train anyway |
 | 28 Nov | Templates use one workout per type (no A/B copies); it repeats through the week |
 | 28 Nov | Flexible plans: named workouts with muscle groups, rotation or fixed days, 4-step setup with empty templates |
 | 28 Nov | Storage used in Settings; backups split into data and photos |

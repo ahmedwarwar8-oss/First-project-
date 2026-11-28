@@ -764,11 +764,11 @@ function heartCard(){
 let wz=null;
 const DAYPAT={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
 const TPL={
- 2:[["Full Body","Full Body A|Full Body B"],["Upper / Lower","Upper|Lower"]],
- 3:[["Full Body","Full Body A|Full Body B|Full Body C"],["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
- 4:[["Upper / Lower","Upper A|Lower A|Upper B|Lower B"],["Full Body","Full Body A|Full Body B|Full Body C|Full Body D"],["Push / Pull / Legs + Upper","Push|Pull|Legs|Upper"],["Body-part split","Chest + Triceps|Back + Biceps|Legs|Shoulders"]],
- 5:[["Push / Pull / Legs + Upper / Lower","Push|Pull|Legs|Upper|Lower"],["Body-part split","Chest|Back|Legs|Shoulders|Arms"],["Upper / Lower + Full Body","Upper A|Lower A|Upper B|Lower B|Full Body"]],
- 6:[["Push / Pull / Legs ×2","Push A|Pull A|Legs A|Push B|Pull B|Legs B"],["Upper / Lower ×3","Upper A|Lower A|Upper B|Lower B|Upper C|Lower C"]],
+ 2:[["Full Body","Full Body"],["Upper / Lower","Upper|Lower"]],
+ 3:[["Full Body","Full Body"],["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
+ 4:[["Upper / Lower","Upper|Lower"],["Full Body","Full Body"],["Push / Pull / Legs + Upper","Push|Pull|Legs|Upper"],["Body-part split","Chest + Triceps|Back + Biceps|Legs|Shoulders"]],
+ 5:[["Push / Pull / Legs + Upper / Lower","Push|Pull|Legs|Upper|Lower"],["Body-part split","Chest|Back|Legs|Shoulders|Arms"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
+ 6:[["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower","Upper|Lower"],["Full Body","Full Body"]],
 };
 TPL[7]=TPL[6];
 const MMAP={full:["Chest","Back","Shoulders","Quads","Hamstrings","Glutes"],upper:["Chest","Back","Shoulders","Biceps","Triceps"],lower:["Quads","Hamstrings","Glutes","Calves"],legs:["Quads","Hamstrings","Glutes","Calves"],push:["Chest","Shoulders","Triceps"],pull:["Back","Biceps"],arms:["Biceps","Triceps"],chest:["Chest"],back:["Back"],shoulders:["Shoulders"],triceps:["Triceps"],biceps:["Biceps"]};
@@ -791,12 +791,12 @@ function renderWizard(m){
     h=`${head}<h2 class="ptitle">How do you train?</h2><div class="sub" style="margin-bottom:12px">You can change all of this later in Settings.</div>
     <div class="ex"><div class="lab">Training days per week</div><div class="nums">${[2,3,4,5,6,7].map(n=>`<button class="${n===wz.days?"on":""}" data-wd="${n}">${n}</button>`).join("")}</div></div>
     <div class="ex"><div class="lab">Schedule</div>
-     <button class="opt ${wz.mode==="rotate"?"on":""}" data-wm="rotate"><span class="radio"></span><span><b>Rotate in order</b><small>Workouts go A → B → C → A… Train whenever you can, and Home shows what’s next.</small></span></button>
+     <button class="opt ${wz.mode==="rotate"?"on":""}" data-wm="rotate"><span class="radio"></span><span><b>Rotate in order</b><small>Your workouts repeat in order, for example Upper → Lower → Upper… Train whenever you can, and Home shows what’s next.</small></span></button>
      <button class="opt ${wz.mode==="fixed"?"on":""}" data-wm="fixed"><span class="radio"></span><span><b>Fixed days</b><small>Each workout belongs to set weekdays, for example Upper on Monday and Thursday.</small></span></button></div>
     ${nav("Next: pick a template",flow==="onb"?"Skip, use the default plan":flow==="meso"?"Skip, keep my current plan":"Cancel")}`}
   else if(st===2){
     const opts=[];if(wz.ws.length&&liveIds().length)opts.push(["keep","Keep my current workouts",liveIds().map(id=>PLAN[id].t).join(" · "),"Current"]);
-    (TPL[wz.days]||[]).forEach(([n,l],i)=>opts.push([String(i),n,l.split("|").join(" · "),i===0?"Popular":""]));
+    (TPL[wz.days]||[]).forEach(([n,l],i)=>{const w=l.split("|"),r=wz.days/w.length;opts.push([String(i),n,w.join(" · ")+(w.length<wz.days?(Number.isInteger(r)?` · ${w.length>1?"each ":""}${r}× a week`:" · repeated through the week"):""),i===0?"Popular":""])});
     opts.push(["scratch","Start from scratch","Name your own workouts",""]);
     h=`${head}<h2 class="ptitle">Pick a starting point</h2><div class="sub" style="margin-bottom:12px">Suggested for ${wz.days} days a week. Templates come empty: you add the exercises.</div>
     ${opts.map(([k,n,l,pill])=>`<button class="ex tpl ${wz.tpl===k?"sel":""}" data-tp="${k}"><span><b>${esc(n)}</b><small>${esc(l)}</small></span>${pill?`<span class="pill">${pill}</span>`:""}</button>`).join("")}
@@ -830,14 +830,14 @@ function renderWizard(m){
     $("#zn").onclick=()=>{const k=wz.tpl;
       if(k==="keep"){const ids=liveIds();wz.ws=ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()}));wz.order=(mode==="rotate"?order:ids).filter(id=>ids.includes(id));wz.sched={...sched};
         if(wz.mode==="fixed"&&!DAYS.some(d=>ids.includes(wz.sched[d])))wzAssign()}
-      else if(k==="scratch"){wz.ws=Array.from({length:Math.min(wz.days,6)},(_,i)=>({id:newId(),t:"Workout "+"ABCDEF"[i],m:[]}));wzAssign()}
+      else if(k==="scratch"){wz.ws=Array.from({length:Math.min(wz.days,6)},(_,i)=>({id:newId(),t:"Workout "+(i+1),m:[]}));wzAssign()}
       else{const t=(TPL[wz.days]||[])[+k];if(t){wz.ws=t[1].split("|").map(n=>({id:newId(),t:n,m:musclesFor(n)}));wzAssign()}}
       go(3)}}
   else if(st===3){
     m.querySelectorAll("[data-wn]").forEach(el=>el.oninput=()=>{wz.ws[+el.dataset.wn].t=el.value.replace(/\|/g,"/")});
     m.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{const w=wz.ws[+b.dataset.wc],x=b.dataset.mu;w.m=w.m.includes(x)?w.m.filter(y=>y!==x):MUSCLES.filter(y=>w.m.includes(y)||y===x);render()});
     m.querySelectorAll("[data-wr]").forEach(b=>b.onclick=()=>{wz.ws.splice(+b.dataset.wr,1);wzSync();render()});
-    $("#zadd").onclick=()=>{wz.ws.push({id:newId(),t:"Workout "+"ABCDEFGHIJ"[Math.min(wz.ws.length,9)],m:[]});wzSync();render();
+    $("#zadd").onclick=()=>{wz.ws.push({id:newId(),t:"Workout "+(wz.ws.length+1),m:[]});wzSync();render();
       const l=m.querySelectorAll("[data-wn]");if(l.length){l[l.length-1].focus();l[l.length-1].select()}};
     $("#zn").onclick=()=>{wz.ws.forEach(w=>w.t=w.t.trim());if(!wz.ws.length){$("#zmsg").textContent="Add at least one workout.";return}
       if(wz.ws.some(w=>!w.t)){$("#zmsg").textContent="Give every workout a name.";return}

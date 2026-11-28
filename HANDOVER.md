@@ -54,7 +54,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v43`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v44`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -100,6 +100,7 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 28 Nov | Templates use one workout per type (no A/B copies); it repeats through the week |
 | 28 Nov | Flexible plans: named workouts with muscle groups, rotation or fixed days, 4-step setup with empty templates |
 | 28 Nov | Storage used in Settings; backups split into data and photos |
 | 28 Nov | Workouts: RIR box for each set, shown in the Last time hint |

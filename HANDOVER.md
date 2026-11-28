@@ -34,6 +34,8 @@ The app has five tabs along the bottom, plus Settings, which opens from the gear
 | Workouts | Week and day picker, labelled "Week N of 12" and "Mesocycle N". Each exercise shows sets, reps, RIR, tempo and rest, and has weight (kg) and reps boxes per set. Shows "Last time" from the previous training week. Running total of sets and volume. |
 | Swap exercise | Searchable exercise library grouped by muscle, or type your own. Pinned header with a Back button. A swap applies from the current week onwards; earlier weeks keep their history. Reset to program undoes it from that week on. |
 | + Set / − Set | Changes the number of sets for an exercise from the current week onwards. Hidden during deload weeks. |
+| Plan setup | Four steps: training days per week and schedule (**Rotate in order** or **Fixed days**); an empty template for that many days (or keep current, or start from scratch); name each workout and tap its muscle groups; then set the rotation order or tap the days for each workout (a workout can sit on several days). Then add exercises. Opened from Settings → Set up your plan, the first-launch welcome, and the start of each mesocycle. |
+| Rotation mode | Workouts tab shows the workouts as chips with the next one marked; doing a workout again in the same calendar week creates Session 2. Home shows Next up (or In progress within 3 hours of logging) and this week's pass through the rotation. Mesocycle weeks stay calendar weeks. |
 | Mesocycles | 12 training weeks, then a deload week. Going past week 12 prompts the deload (half the sets, about 50–60% weight, RIR 4–5). After the deload, the next mesocycle offers "Set up a new plan" or "Keep my current plan". Each mesocycle keeps the plan it used. |
 | Progress | Pick an exercise to see a chart and table of average volume per set (kg × reps) by week. Deload weeks are left out. |
 | Weight | Log body weight by date, with a chart and a list showing the change between entries. |
@@ -52,7 +54,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v42`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v43`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -65,11 +67,11 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 
 | Key pattern | Holds |
 | --- | --- |
-| `<week>\|<day>\|<slot>` | Logged sets for one exercise in one week, e.g. `5\|TUE\|A1` |
-| `sub\|<day>\|<slot>` | Exercise swap history: `h: [{w, v}]`, where week `w` onwards uses name `v` (`null` = back to program) |
-| `sets\|<day>\|<slot>` | Set-count history in the same `h` format |
+| `<week>\|<workout>\|<slot>` | Logged sets for one exercise in one week, e.g. `5\|TUE\|A1`. The second time a workout is done in the same week uses `<workout>#2`, e.g. `5\|W_ab12cd#2\|N123`. Each log stores `t`, the time a set was last typed (used for Next up). |
+| `sub\|<workout>\|<slot>` | Exercise swap history: `h: [{w, v}]`, where week `w` onwards uses name `v` (`null` = back to program) |
+| `sets\|<workout>\|<slot>` | Set-count history in the same `h` format |
 | `_hist\|<meso>` | Snapshot of the plan a past mesocycle used |
-| `_plan`, `_sched` | Current exercises per session, and which session falls on which weekday |
+| `_plan`, `_sched`, `_mode` | Workouts (`ex` exercises, `t` names, `m` muscle groups); which workout falls on each weekday (fixed mode); `mode` (`fixed`/`rotate`) and the rotation `order` |
 | `_meta` | Current running week number |
 | `bw\|<date>` | Body-weight entry in kg |
 | `_onb`, `_backup`, `_pbackup` | First-launch done flag; time of the last data backup; time of the last photo backup |
@@ -98,6 +100,7 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 28 Nov | Flexible plans: named workouts with muscle groups, rotation or fixed days, 4-step setup with empty templates |
 | 28 Nov | Storage used in Settings; backups split into data and photos |
 | 28 Nov | Workouts: RIR box for each set, shown in the Last time hint |
 | 28 Nov | Camera works with a Bluetooth shutter remote (Enter, Space or volume keys) |

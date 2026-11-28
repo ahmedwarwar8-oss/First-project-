@@ -142,6 +142,30 @@ nav button i{display:flex;justify-content:center;font-style:normal;margin-bottom
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;flex:0 0 auto;display:block}
 header{min-height:62px}
+.step{font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.lab{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;font-weight:600}
+.nums{display:flex;gap:6px}
+.nums button{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font:700 17px inherit;font-family:inherit}
+.nums button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:8px;background:none;color:var(--text);font-family:inherit}
+.opt.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.opt .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:0 0 20px;margin-top:2px}
+.opt.on .radio{border:6px solid var(--accent)}
+.opt b{display:block;font-size:15px}.opt small{color:var(--muted);font-size:13px;display:block;margin-top:2px}
+.tpl{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;color:var(--text);font-family:inherit}
+.tpl.sel{box-shadow:0 0 0 2px var(--accent)}
+.tpl b{font-size:16px;display:block}.tpl small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.pill{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:3px 8px;white-space:nowrap}
+.name{display:flex;gap:8px;align-items:center}.name input{font-weight:600}
+.wrapc{flex-wrap:wrap;overflow:visible}
+.rot{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.rot:last-child{border:0}
+.num{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 28px}
+.wkd{display:flex;justify-content:space-between;margin-top:8px}
+.wkd button{border:0;background:none;color:var(--muted);font:600 11px inherit;font-family:inherit;padding:0;text-align:center}
+.wkd button i{display:flex;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);margin:4px auto 0;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:var(--text)}
+.wkd button.on i{background:var(--accent);border-color:var(--accent);color:#fff;font-size:14px}
+.wkd button.tk i{opacity:.5}
+.hm .dd span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---------- polish ---------- */
 :root{--accent-soft:rgba(232,65,44,.1);--card-edge:rgba(0,0,0,.05)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent-soft:rgba(232,65,44,.16);--card-edge:rgba(255,255,255,.05)}}
@@ -272,7 +296,7 @@ function render(){
   urls.forEach(URL.revokeObjectURL);urls=[];
   $("#gear").style.visibility=view==="home"?"visible":"hidden";
   $("#t-gal").className=view==="gal"||view==="cmp"?"on":"";$("#t-home").className=view==="home"?"on":"";$("#t-wk").className=view==="wk"?"on":"";$("#t-stats").className=view==="prog"||view==="bw"||view==="bp"?"on":"";
-  const m=$("#main");if(view==="wk"){renderWk(m);return}if(view==="prog"){renderProg(m);return}if(view==="bw"){renderBw(m);return}if(view==="bp"){renderBp(m);return}if(view==="home"){renderHome(m);return}if(view==="settings"){renderSettings(m);return}if(view==="editex"){renderEditEx(m);return}if(view==="setup"){renderSetup(m);return}
+  const m=$("#main");if(view==="wk"){renderWk(m);return}if(view==="prog"){renderProg(m);return}if(view==="bw"){renderBw(m);return}if(view==="bp"){renderBp(m);return}if(view==="home"){renderHome(m);return}if(view==="settings"){renderSettings(m);return}if(view==="editex"){renderEditEx(m);return}if(view==="su"){renderWizard(m);return}
   if(view!=="gal"){pick=null;del=null}
   if(view==="gal"){
     const picking=!!pick,deleting=!!del,warn=ok?"":`<div class="note" style="color:var(--accent);margin:0 0 10px">This browser is blocking local storage, so photos will disappear when you close the app. Try opening the link directly in Safari rather than inside another app.</div>`;
@@ -405,41 +429,52 @@ function wAll(){return new Promise(res=>{if(!hasW())return res(Object.values(lme
 function wPut(o){logs[o.k]=o;return new Promise(res=>{if(!hasW()){lmem[o.k]=o;return res()}const q=db.transaction("w","readwrite").objectStore("w").put(o);q.onsuccess=q.onerror=()=>res()})}
 async function loadLogs(){logs={};(await wAll()).forEach(o=>logs[o.k]=o);if(logs._meta)wkWeek=logs._meta.week||1}
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n};
-function totals(){const pa=planAt(wkWeek),dn=pa.sess(wkDay);let sets=0,vol=0;
-  pa.get(dn).x.forEach(s=>{const lg=logs[`${wkWeek}|${dn}|${s.split("|")[0]}`];if(lg)lg.sets.forEach(x=>{if(num(x.r)>0){sets++;vol+=num(x.w)*num(x.r)}})});
+function totals(dn,d){let sets=0,vol=0;
+  d.x.forEach(x=>{const lg=logs[`${wkWeek}|${dn}|${x.split("|")[0]}`];if(lg)lg.sets.forEach(y=>{if(num(y.r)>0){sets++;vol+=num(y.w)*num(y.r)}})});
   return `${sets} sets logged · volume ${Math.round(vol)} kg`}
+let wkRot=null, rotOcc=0;
+function curInst(pa){if(pa.mode!=="rotate")return pa.sess(wkDay);
+  if(!wkRot||!pa.ids.includes(wkRot)){wkRot=nextUp(pa);rotOcc=0}if(!wkRot)return "REST";
+  if(!rotOcc)rotOcc=Math.max(1,occCount(wkRot));return inst(wkRot,rotOcc)}
 // Changes (swaps, set counts) apply from the week they are made in onward; earlier weeks keep their history.
 const hist=k=>{const r=logs[k];if(!r)return [];return r.h||(r.name!=null?[{w:1,v:r.name}]:[])};
 const atWeek=(k,w)=>{let v=null;hist(k).slice().sort((a,b)=>a.w-b.w).forEach(x=>{if(x.w<=w)v=x.v});return v};
 const setFrom=(k,w,v)=>wPut({k,h:hist(k).filter(x=>x.w<w).concat({w,v})});
 function renderWk(m){
-  const pa=planAt(wkWeek),dn=pa.sess(wkDay),d=pa.get(dn),sid0=dn;
-  let h=`<div class="wkbar"><button class="sm" id="wm">‹</button><div><b style="font-size:18px">${wkLabel(wkWeek)}</b><div class="sub">${mesoLabel(wkWeek)}</div></div><button class="sm" id="wp">›</button></div>
-  <div class="chips">${DAYS.map((x,i)=>`<button class="chip ${i===wkDay?"on":""}" data-i="${i}">${x[0]+x.slice(1).toLowerCase()}</button>`).join("")}</div>
-  <h2 class="dtitle">${d.t}</h2>`;
+  const pa=planAt(wkWeek),rot=pa.mode==="rotate",dn=curInst(pa),wid=bid(dn),d=dn==="REST"?PLAN.REST:pa.get(wid),sid0=dn;
+  let h=`<div class="wkbar"><button class="sm" id="wm">‹</button><div><b style="font-size:18px">${wkLabel(wkWeek)}</b><div class="sub">${mesoLabel(wkWeek)}</div></div><button class="sm" id="wp">›</button></div>`;
+  if(rot){const nx=nextUp(pa),c=wkRot?occCount(wkRot):0,n=Math.max(c,rotOcc);
+    h+=`<div class="chips">${pa.ids.map(x=>`<button class="chip ${x===wkRot?"on":""}" data-r="${x}">${esc(pa.get(x).t)}${x===nx?" · next":""}</button>`).join("")}</div>`;
+    if(wkRot&&(c>=1||rotOcc>1))h+=`<div class="chips" style="margin-top:6px">${Array.from({length:n},(_,i)=>`<button class="chip ${i+1===rotOcc?"on":""}" data-o="${i+1}">Session ${i+1}</button>`).join("")}${c>=n?`<button class="chip" data-o="${n+1}">+ New session</button>`:""}</div>`;
+    if(!pa.ids.length)h+=`<div class="empty">No workouts in your rotation yet.<br>Set up your plan in Settings.</div>`}
+  else h+=`<div class="chips">${DAYS.map((x,i)=>`<button class="chip ${i===wkDay?"on":""}" data-i="${i}">${x[0]+x.slice(1).toLowerCase()}</button>`).join("")}</div>`;
+  h+=`<h2 class="dtitle">${esc(d.t)}</h2>${d.m&&d.m.length?`<div class="meta" style="margin:-6px 0 8px">${d.m.join(" · ")}</div>`:""}`;
   const dl=isDeload(wkWeek);
   if(dl)h+=`<div class="ex dlb"><b>Deload week</b><div class="meta">Recover before Mesocycle ${mesoOf(wkWeek)+1}. Do half the usual sets at about 50–60% of your normal weights, and stop well short of failure (RIR 4–5).</div></div>`;
   if(!d.x.length)h+=sid0==="REST"?`<div class="empty">Rest and recover</div>`:`<div class="empty">No exercises yet.<br>Add some in Settings → Edit exercises.</div>`;
   d.x.forEach(s=>{
-    const e=s.split("|"),key=`${wkWeek}|${dn}|${e[0]}`,lg=logs[key]||{sets:[]},sk=`sets|${dn}|${e[0]}`,base=atWeek(sk,wkWeek)??+e[4],planned=dl?Math.max(1,Math.ceil(base/2)):base,n=Math.max(planned,lg.sets.length);
-    const name=atWeek(`sub|${dn}|${e[0]}`,wkWeek)||e[1],sub=name!==e[1];
-    let prev="";for(let w=wkWeek-1;w>=1&&!prev;w--){if(isDeload(w))continue;const p=logs[`${w}|${dn}|${e[0]}`];
-      if(p&&(p.n||e[1])===name){const t=p.sets.filter(x=>num(x.r)>0).map(x=>`${x.w||0} kg × ${x.r}${x.i!=null&&x.i!==""?` (RIR ${x.i})`:""}`).join(", ");if(t)prev=`Last time (${wkShort(w)}): ${t}`}}
-    h+=`<div class="ex"><div class="exh"><h3>${esc(name)}</h3><button class="chip swap" data-d="${dn}" data-s="${e[0]}">Swap</button></div><div class="meta">${n} sets · ${e[5]} reps · RIR ${dl?"4–5":(e[7]||"3")} · Tempo ${e[2]} · Rest ${e[3]}</div>
+    const e=s.split("|"),key=`${wkWeek}|${dn}|${e[0]}`,lg=logs[key]||{sets:[]},sk=`sets|${wid}|${e[0]}`,base=atWeek(sk,wkWeek)??+e[4],planned=dl?Math.max(1,Math.ceil(base/2)):base,n=Math.max(planned,lg.sets.length);
+    const name=atWeek(`sub|${wid}|${e[0]}`,wkWeek)||e[1],sub=name!==e[1];
+    let prev="";for(let w=wkWeek;w>=1&&!prev;w--){if(w<wkWeek&&isDeload(w))continue;
+      for(let k=9;k>=1&&!prev;k--){if(w===wkWeek&&k>=occOf(dn))continue;const p=logs[`${w}|${inst(wid,k)}|${e[0]}`];
+      if(p&&(p.n||e[1])===name){const t=p.sets.filter(x=>num(x.r)>0).map(x=>`${x.w||0} kg × ${x.r}${x.i!=null&&x.i!==""?` (RIR ${x.i})`:""}`).join(", ");if(t)prev=`Last time (${w===wkWeek?"earlier this week":wkShort(w)}): ${t}`}}}
+    h+=`<div class="ex"><div class="exh"><h3>${esc(name)}</h3><button class="chip swap" data-d="${wid}" data-s="${e[0]}">Swap</button></div><div class="meta">${n} sets · ${e[5]} reps · RIR ${dl?"4–5":(e[7]||"3")} · Tempo ${e[2]} · Rest ${e[3]}</div>
     ${sub||!e[6]?"":`<div class="meta">${e[6]}</div>`}${prev?`<div class="hint">${prev}</div>`:""}`;
     h+=`<div class="set shd2"><span></span><i>kg</i><b></b><i>Reps</i><i class="rir">RIR</i></div>`;
     for(let i=0;i<n;i++){const x=lg.sets[i]||{};
       h+=`<div class="set"><span class="sn">${i+1}</span><input type="text" inputmode="decimal" placeholder="kg" data-k="${key}" data-i="${i}" data-f="w" data-nm="${esc(name)}" value="${x.w??""}"><b>×</b><input type="text" inputmode="numeric" placeholder="Reps" data-k="${key}" data-i="${i}" data-f="r" data-nm="${esc(name)}" value="${x.r??""}"><input class="rir" type="text" inputmode="decimal" placeholder="RIR" aria-label="Reps in reserve" data-k="${key}" data-i="${i}" data-f="i" data-nm="${esc(name)}" value="${x.i??""}"></div>`}
     h+=(dl?"":`<button class="chip addset" data-sk="${sk}" data-n="${n}">+ Set</button>${n>1?`<button class="chip rmset" data-k="${key}" data-sk="${sk}" data-n="${n}">− Set</button>`:""}`)+`</div>`});
-  if(d.x.length)h+=`<div class="ex"><b id="tot">${totals()}</b></div>`;
+  if(d.x.length)h+=`<div class="ex"><b id="tot">${totals(dn,d)}</b></div>`;
   m.innerHTML=h;
-  $("#wm").onclick=()=>{wkWeek=Math.max(1,wkWeek-1);wPut({k:"_meta",week:wkWeek});render()};
-  $("#wp").onclick=()=>{if(posOf(wkWeek)===MESO)return openDeload();if(isDeload(wkWeek))return openNewMeso();wkWeek++;wPut({k:"_meta",week:wkWeek});render()};
+  $("#wm").onclick=()=>{wkWeek=Math.max(1,wkWeek-1);rotOcc=0;wPut({k:"_meta",week:wkWeek});render()};
+  $("#wp").onclick=()=>{if(posOf(wkWeek)===MESO)return openDeload();if(isDeload(wkWeek))return openNewMeso();wkWeek++;rotOcc=0;wPut({k:"_meta",week:wkWeek});render()};
   m.querySelectorAll(".chip[data-i]").forEach(b=>b.onclick=()=>{wkDay=+b.dataset.i;render()});
+  m.querySelectorAll(".chip[data-r]").forEach(b=>b.onclick=()=>{wkRot=b.dataset.r;rotOcc=0;render()});
+  m.querySelectorAll(".chip[data-o]").forEach(b=>b.onclick=()=>{rotOcc=+b.dataset.o;render()});
   m.querySelectorAll("input[data-k]").forEach(el=>el.oninput=()=>{
     const k=el.dataset.k,i=+el.dataset.i,lg=logs[k]||{k,sets:[]};
     lg.sets=Array.from({length:Math.max(lg.sets.length,i+1)},(_,j)=>lg.sets[j]||{});
-    lg.sets[i][el.dataset.f]=el.value;lg.n=el.dataset.nm;wPut(lg);const t=$("#tot");if(t)t.textContent=totals()});
+    lg.sets[i][el.dataset.f]=el.value;lg.n=el.dataset.nm;lg.t=Date.now();wPut(lg);const t=$("#tot");if(t)t.textContent=totals(dn,d)});
   m.querySelectorAll(".addset").forEach(b=>b.onclick=async()=>{await setFrom(b.dataset.sk,wkWeek,+b.dataset.n+1);render()});
   m.querySelectorAll(".rmset").forEach(b=>b.onclick=async()=>{const n=+b.dataset.n-1,lg=logs[b.dataset.k];
     await setFrom(b.dataset.sk,wkWeek,n);if(lg&&lg.sets.length>n){lg.sets=lg.sets.slice(0,n);await wPut(lg)}render()});
@@ -449,11 +484,11 @@ function renderWk(m){
 function openWelcome(){
   const close=()=>$("#modal").classList.remove("on");
   $("#sheet").innerHTML=`<h2 style="margin-top:0">Welcome to Physiq</h2>
-  <p>Let’s set up your workout plan. Choose the days you train, then pick the exercises for each day. It takes about a minute, and you can change it any time in Settings.</p>
+  <p>Let’s set up your workout plan: how often you train, a starting template, your workouts and their exercises. It takes a couple of minutes, and you can change it any time in Settings.</p>
   <div class="row"><button class="btn" id="wsu">Set up my plan</button></div>
   <div class="row"><button class="btn alt" id="wdf">Use the default plan</button></div>`;
   $("#modal").classList.add("on");
-  $("#wsu").onclick=async()=>{await wPut({k:"_onb",t:Date.now()});close();flow="onb";draft=null;view="setup";render()};
+  $("#wsu").onclick=async()=>{await wPut({k:"_onb",t:Date.now()});close();startWizard("onb")};
   $("#wdf").onclick=async()=>{await wPut({k:"_onb",t:Date.now()});close()};
 }
 function openNewMeso(){
@@ -469,7 +504,7 @@ function openNewMeso(){
     wkWeek++;await wPut({k:"_meta",week:wkWeek})};
   $("#nmk").onclick=async()=>{await advance();close();render()};
   $("#nmn").onclick=async()=>{await advance();
-    close();flow="meso";draft=null;exDay=0;view="setup";render()};
+    close();startWizard("meso")};
 }
 function openDeload(){
   const close=()=>$("#modal").classList.remove("on"),m=mesoOf(wkWeek);
@@ -638,41 +673,82 @@ function renderBp(m){
 // ---------- home + setup ----------
 let sched={MON:"REST",TUE:"TUE",WED:"WED",THU:"THU",FRI:"REST",SAT:"SAT",SUN:"SUN"}, draft=null;
 const sess=i=>sched[DAYS[i]]||"REST";
+// ---------- plan model ----------
+// mode "fixed": each weekday points at a workout id (the same workout may sit on several days).
+// mode "rotate": workouts run in `order` (A, B, C, A...), whatever the weekday.
+// A logged session instance is "<id>" or "<id>#<n>" for the n-th time a workout is done in a calendar week.
+let mode="fixed", order=[];
+const MUSCLES=["Chest","Back","Shoulders","Biceps","Triceps","Quads","Hamstrings","Glutes","Calves","Core"];
+const PRESET_M={TUE:["Quads","Hamstrings","Glutes","Calves"],WED:["Chest","Shoulders","Triceps"],THU:["Back","Biceps"],SAT:["Hamstrings","Glutes","Shoulders"],SUN:["Chest","Back","Biceps","Triceps"]};
+const PRESET_T=Object.fromEntries(Object.keys(PLAN).map(id=>[id,PLAN[id].t]));
+const bid=dn=>String(dn).split("#")[0];
+const occOf=dn=>+(String(dn).split("#")[1]||1);
+const inst=(id,k)=>k>1?`${id}#${k}`:id;
+const abbr=(id,t)=>{if(AB[id]&&t===PRESET_T[id])return AB[id];const w=String(t||"").replace(/[+&\/,-]/g," ").split(/\s+/).filter(x=>x&&!/^and$/i.test(x));
+  return (w.length>1?w.map(x=>x[0]).join(""):(w[0]||"•").slice(0,3)).slice(0,3).toUpperCase()};
+const liveIds=()=>mode==="rotate"?order.filter(id=>PLAN[id]):[...new Set(DAYS.map(d=>sched[d]).filter(x=>x&&x!=="REST"&&PLAN[x]))];
 // Each mesocycle keeps the plan it used: a saved snapshot (_hist|m) for past mesos, otherwise the live plan.
-function snapPlan(){const ex={},t={};Object.keys(PLAN).forEach(id=>{ex[id]=PLAN[id].x.slice();t[id]=PLAN[id].t});return {sched:{...sched},ex,t}}
+function snapPlan(){const ex={},t={},mu={};Object.keys(PLAN).forEach(id=>{ex[id]=PLAN[id].x.slice();t[id]=PLAN[id].t;mu[id]=(PLAN[id].m||[]).slice()});return {sched:{...sched},mode,order:order.slice(),ex,t,m:mu}}
 function planAt(w){const h=logs[`_hist|${mesoOf(w)}`];
-  if(!h)return {sess:i=>sched[DAYS[i]]||"REST",get:id=>PLAN[id]||PLAN.REST,sched};
-  return {sess:i=>h.sched[DAYS[i]]||"REST",get:id=>h.ex[id]?{t:h.t[id],x:h.ex[id]}:PLAN.REST,sched:h.sched}}
+  const P=h?{sched:h.sched,mode:h.mode||"fixed",order:h.order||[],get:id=>h.ex[id]?{t:h.t[id],x:h.ex[id],m:(h.m||{})[id]||[]}:PLAN.REST}
+           :{sched,mode,order,get:id=>PLAN[id]||PLAN.REST};
+  P.ids=P.mode==="rotate"?P.order.filter(id=>id!=="REST"):[...new Set(DAYS.map(d=>P.sched[d]).filter(x=>x&&x!=="REST"))];
+  P.sess=i=>{const id=P.sched[DAYS[i]]||"REST";if(id==="REST")return "REST";let k=1;for(let j=0;j<i;j++)if(P.sched[DAYS[j]]===id)k++;return inst(id,k)};
+  return P}
 let flow=null; // "onb" (first-time setup) or "meso" (new mesocycle setup)
 const FULL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const AB={TUE:"LOW",WED:"PSH",THU:"PLL",SAT:"POS",SUN:"UPR"};
-function sessDone(sid){const p=`${wkWeek}|${sid}|`;return Object.keys(logs).some(k=>k.startsWith(p)&&(logs[k].sets||[]).some(x=>num(x.r)>0))}
+function sessDone(dn,w=wkWeek){const p=`${w}|${dn}|`;return Object.keys(logs).some(k=>k.startsWith(p)&&(logs[k].sets||[]).some(x=>num(x.r)>0))}
+const occCount=(id,w=wkWeek)=>{let k=0;for(let i=1;i<=9;i++)if(sessDone(inst(id,i),w))k=i;return k};
+// Most recently logged session among the plan's workouts (uses the time a set was typed; older logs fall back to week order).
+function lastSess(pa){let best=null,bt=-1;
+  for(const k in logs){const pr=k.split("|");if(pr.length!==3||!/^\d+$/.test(pr[0]))continue;const id=bid(pr[1]);if(!pa.ids.includes(id))continue;
+    const lg=logs[k];if(!(lg.sets||[]).some(x=>num(x.r)>0))continue;const t=lg.t||(+pr[0]*1e4+occOf(pr[1])*100+pa.ids.indexOf(id));
+    if(t>bt){bt=t;best={id,dn:pr[1],w:+pr[0],t:lg.t||0}}}
+  return best}
+function nextUp(pa){if(!pa.ids.length)return null;const l=lastSess(pa);return l?pa.ids[(pa.ids.indexOf(l.id)+1)%pa.ids.length]:pa.ids[0]}
+const inProgress=pa=>{const l=lastSess(pa);return l&&l.w===wkWeek&&l.t&&Date.now()-l.t<3*3600e3?l:null};
 function renderHome(m){
-  const pa=planAt(wkWeek),sc=pa.sched,di=(new Date().getDay()+6)%7,sid=pa.sess(di),ss=pa.get(sid),rest=!ss.x.length;
-  const planned=DAYS.filter(d=>(sc[d]||"REST")!=="REST"),done=planned.filter(d=>sessDone(sc[d])).length;
+  const pa=planAt(wkWeek),rot=pa.mode==="rotate",di=(new Date().getDay()+6)%7;
   const es=Object.keys(logs).filter(k=>k.startsWith("bw|")).map(k=>logs[k]).sort((a,b)=>a.d<b.d?-1:1);
   const last=es[es.length-1],prev=es[es.length-2],f=v=>Math.round(v*10)/10,unit="kg";
-  const nsets=ss.x.reduce((a,s)=>a+ +s.split("|")[4],0),started=sessDone(sid);
   const hr=new Date().getHours(),gr=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
   const dv=last&&prev?last.v-prev.v:0;
   const dateStr=new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+  const nsetsOf=ss=>ss.x.reduce((a,s)=>a+ +s.split("|")[4],0);
+  let today,week,go=null,goDn=null;
+  if(rot){const ip=inProgress(pa),nx=ip?ip.id:nextUp(pa);
+    if(!nx)today=`<div class="ex htd"><div><div class="meta">NEXT UP</div><h3>No workouts yet</h3><div class="meta">Set up your plan in Settings.</div></div></div>`;
+    else{const ss=pa.get(nx),c=occCount(nx);goDn=ip?ip.dn:inst(nx,c>=1?c+1:1);
+      today=`<div class="ex htd"><div><div class="meta">${ip?"IN PROGRESS":`NEXT UP · ${pa.ids.indexOf(nx)+1} OF ${pa.ids.length}`}</div><h3>${esc(ss.t)}</h3>
+      <div class="meta">${ss.x.length?`${(ss.m||[]).length?ss.m.join(" · ")+" · ":""}${ss.x.length} exercise${ss.x.length===1?"":"s"}`:"No exercises yet. Add some in Settings."}</div></div>
+      ${ss.x.length?`<button class="btn" id="go">${ip?"Continue":"Start"}</button>`:""}</div>`;
+      go=()=>{wkRot=bid(goDn);rotOcc=occOf(goDn);view="wk";render()}}
+    const doneN=pa.ids.filter(id=>occCount(id)).length;
+    week=`<div class="ex"><div class="exh"><b>${wkLabel(wkWeek)} <span class="meta" style="font-weight:400">· ${mesoLabel(wkWeek)}</span></b><span class="meta">${doneN}/${pa.ids.length} done</span></div>
+    <div class="days">${pa.ids.map(id=>{const c=occCount(id),t=pa.get(id).t;return `<button class="dd ${c?"dn":"pl"} ${id===nx?"td":""}" data-r="${id}"><span>${esc(t.length>8?abbr(id,t):t)}</span><b>${c?"✓"+(c>1?c:""):abbr(id,t)}</b></button>`}).join("")}</div></div>`}
+  else{const sid=pa.sess(di),ss=sid==="REST"?PLAN.REST:pa.get(bid(sid)),rest=!ss.x.length,started=sessDone(sid);
+    const dayI=DAYS.map((d,i)=>pa.sess(i)),planned=dayI.filter(x=>x!=="REST"),done=planned.filter(x=>sessDone(x)).length;
+    today=`<div class="ex htd"><div><div class="meta">TODAY</div><h3>${esc(ss.t)}</h3>
+    <div class="meta">${rest?(sid==="REST"?"Recover, eat well and sleep.":"No exercises yet. Add some in Settings."):`${ss.x.length} exercise${ss.x.length===1?"":"s"} · ${nsetsOf(ss)} sets${started?" · in progress":""}`}</div></div>
+    ${rest?"":`<button class="btn" id="go">${started?"Continue":"Start"}</button>`}</div>`;
+    go=()=>{wkDay=di;view="wk";render()};
+    week=`<div class="ex"><div class="exh"><b>${wkLabel(wkWeek)} <span class="meta" style="font-weight:400">· ${mesoLabel(wkWeek)}</span></b><span class="meta">${done}/${planned.length} done</span></div>
+    <div class="days">${DAYS.map((d,i)=>{const s=dayI[i],st=s==="REST"?"rs":sessDone(s)?"dn":"pl",w=bid(s);
+      return `<button class="dd ${st} ${i===di?"td":""}" data-i="${i}"><span>${d[0]+d.slice(1).toLowerCase()}</span><b>${st==="dn"?"✓":st==="rs"?"R":abbr(w,pa.get(w).t)}</b></button>`}).join("")}</div></div>`}
   m.innerHTML=`<div class="hm">
   <div class="hgr"><h2>${gr}</h2><span class="sub">${dateStr}</span></div>
-  <div class="ex htd"><div><div class="meta">TODAY</div><h3>${ss.t}</h3>
-  <div class="meta">${rest?(sid==="REST"?"Recover, eat well and sleep.":"No exercises yet. Add some in Settings."):`${ss.x.length} exercises · ${nsets} sets${started?" · in progress":""}`}</div></div>
-  ${rest?"":`<button class="btn" id="go">${started?"Continue":"Start"}</button>`}</div>
-  <div class="ex"><div class="exh"><b>${wkLabel(wkWeek)} <span class="meta" style="font-weight:400">· ${mesoLabel(wkWeek)}</span></b><span class="meta">${done}/${planned.length} done</span></div>
-  <div class="days">${DAYS.map((d,i)=>{const s=sc[d]||"REST",st=s==="REST"?"rs":sessDone(s)?"dn":"pl";
-    return `<button class="dd ${st} ${i===di?"td":""}" data-i="${i}"><span>${d[0]+d.slice(1).toLowerCase()}</span><b>${st==="dn"?"✓":st==="rs"?"R":AB[s]||"•"}</b></button>`}).join("")}</div></div>
+  ${today}
+  ${week}
   ${heartCard()}
   <div class="stats">
    <div class="stat" data-go="bw"><div class="l">Weight</div><div class="v">${last?f(last.v):"—"}<small>${last?" kg":""}</small></div><div class="l">${last&&prev?(dv>0?"▲ ":dv<0?"▼ ":"")+f(Math.abs(dv))+" kg":last?fmt(last.d):"Tap to add"}</div></div>
    <div class="stat" data-go="gal"><div class="l">Photos</div><div class="v">${photos.length}</div><div class="l">${photos.length?fmt(photos[photos.length-1].date):"Tap to add"}</div></div>
    <div class="stat" data-go="prog"><div class="l">Lifts</div><div class="v">${Object.keys(progData()).length}</div><div class="l">tracked</div></div></div>
   </div>`;
-  const go=()=>{wkDay=di;view="wk";render()};
-  if($("#go"))$("#go").onclick=go;
-  m.querySelectorAll(".dd").forEach(b=>b.onclick=()=>{wkDay=+b.dataset.i;view="wk";render()});
+  if($("#go")&&go)$("#go").onclick=go;
+  m.querySelectorAll(".dd[data-i]").forEach(b=>b.onclick=()=>{wkDay=+b.dataset.i;view="wk";render()});
+  m.querySelectorAll(".dd[data-r]").forEach(b=>b.onclick=()=>{wkRot=b.dataset.r;rotOcc=0;view="wk";render()});
   m.querySelectorAll(".stat,.hhr").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
 }
 function heartCard(){
@@ -684,26 +760,103 @@ function heartCard(){
   return `<div class="ex hhr" data-go="bp"><div class="exh"><b>Heart</b><span class="meta">Latest ${fmt(last)}</span></div>
   <div class="hh"><div><div class="l">Blood pressure</div><div class="v">${b1?`${b1.sys}/${b1.dia}<small> mmHg</small>`:"—"}</div><div class="l">${b1&&b0?`${ch(b1.sys,b0.sys)} / ${ch(b1.dia,b0.dia).replace(/^no change$/,"–")}`:b1?fmt(b1.d):"Not logged"}</div></div>
   <div><div class="l">Resting HR</div><div class="v">${h1?`${h1.hr}<small> bpm</small>`:"—"}</div><div class="l">${h1&&h0?ch(h1.hr,h0.hr):h1?fmt(h1.d):"Not logged"}</div></div></div></div>`}
-function renderSetup(m){
-  if(!draft)draft={...sched};
-  const opts=["REST",...BASE,"CUSTOM"];
-  const intro=flow==="onb"?`<div class="meta">STEP 1 OF 2</div><h2 style="margin:2px 0 4px;font-size:22px">Choose your training days</h2>`
-    :flow==="meso"?`<div class="meta">MESOCYCLE ${mesoOf(wkWeek)} · STEP 1 OF 2</div><h2 style="margin:2px 0 4px;font-size:22px">Set up your new plan</h2>`
-    :`<h2 class="ptitle">Set up your week</h2>`;
-  m.innerHTML=`${intro}
-  <div class="sub" style="margin-bottom:12px">Choose what you train each day and which days are rest. Each session can be used once a week. Picking one that’s already used swaps the two days.</div>
-  <div class="ex">${DAYS.map((d,i)=>`<div class="row" style="align-items:center"><div style="flex:1;font-weight:600">${FULL[i]}</div>
-   <select data-d="${d}" style="flex:1.5">${opts.map(o=>`<option value="${o}" ${draft[d]===o||(o==="CUSTOM"&&String(draft[d]).startsWith("C_"))?"selected":""}>${o==="REST"?"Rest day":o==="CUSTOM"?"Custom workout":PLAN[o].t}</option>`).join("")}</select></div>`).join("")}</div>
-  <button class="btn" id="ss">${flow?"Next: choose exercises":"Save"}</button>
-  <button class="btn alt" id="sc" style="margin-top:8px">${flow==="onb"?"Skip, use the default plan":flow==="meso"?"Skip, keep my current plan":"Cancel"}</button>`;
-  m.querySelectorAll("select[data-d]").forEach(el=>el.onchange=()=>{
-    const d=el.dataset.d,v=el.value==="CUSTOM"?"C_"+d:el.value;
-    if(v!=="REST"&&!v.startsWith("C_"))DAYS.forEach(o=>{if(o!==d&&draft[o]===v)draft[o]=draft[d]});
-    draft[d]=v;render()});
-  $("#ss").onclick=async()=>{if(flow==="meso")for(const k of Object.keys(logs))if((k.startsWith("sub|")||k.startsWith("sets|"))&&atWeek(k,wkWeek)!=null)await setFrom(k,wkWeek,null);
-    sched={...draft};await wPut({k:"_sched",s:sched});Object.values(sched).forEach(id=>{if(id!=="REST"&&!PLAN[id])PLAN[id]={t:"Custom workout",x:[]}});await savePlan();draft=null;view=flow?"editex":"settings";render()};
-  $("#sc").onclick=()=>{draft=null;view=flow?"home":"settings";flow=null;render()};
+// ---------- setup wizard ----------
+let wz=null;
+const DAYPAT={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
+const TPL={
+ 2:[["Full Body","Full Body A|Full Body B"],["Upper / Lower","Upper|Lower"]],
+ 3:[["Full Body","Full Body A|Full Body B|Full Body C"],["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
+ 4:[["Upper / Lower","Upper A|Lower A|Upper B|Lower B"],["Full Body","Full Body A|Full Body B|Full Body C|Full Body D"],["Push / Pull / Legs + Upper","Push|Pull|Legs|Upper"],["Body-part split","Chest + Triceps|Back + Biceps|Legs|Shoulders"]],
+ 5:[["Push / Pull / Legs + Upper / Lower","Push|Pull|Legs|Upper|Lower"],["Body-part split","Chest|Back|Legs|Shoulders|Arms"],["Upper / Lower + Full Body","Upper A|Lower A|Upper B|Lower B|Full Body"]],
+ 6:[["Push / Pull / Legs ×2","Push A|Pull A|Legs A|Push B|Pull B|Legs B"],["Upper / Lower ×3","Upper A|Lower A|Upper B|Lower B|Upper C|Lower C"]],
+};
+TPL[7]=TPL[6];
+const MMAP={full:["Chest","Back","Shoulders","Quads","Hamstrings","Glutes"],upper:["Chest","Back","Shoulders","Biceps","Triceps"],lower:["Quads","Hamstrings","Glutes","Calves"],legs:["Quads","Hamstrings","Glutes","Calves"],push:["Chest","Shoulders","Triceps"],pull:["Back","Biceps"],arms:["Biceps","Triceps"],chest:["Chest"],back:["Back"],shoulders:["Shoulders"],triceps:["Triceps"],biceps:["Biceps"]};
+const musclesFor=n=>{const st=new Set();n.toLowerCase().split(/[^a-z]+/).forEach(w=>(MMAP[w]||[]).forEach(x=>st.add(x)));return MUSCLES.filter(x=>st.has(x))};
+const newId=()=>"W_"+Math.random().toString(36).slice(2,8);
+function startWizard(f){flow=f;const ids=liveIds();
+  wz={step:1,mode,days:Math.min(7,Math.max(2,mode==="rotate"?ids.length:DAYS.filter(d=>sched[d]&&sched[d]!=="REST").length||4)),
+    ws:ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()})),sched:{...sched},order:ids.slice(),tpl:ids.length?"keep":"0"};
+  view="su";render();window.scrollTo(0,0)}
+function wzAssign(){const pat=DAYPAT[wz.days]||DAYPAT[4];wz.sched=Object.fromEntries(DAYS.map(d=>[d,"REST"]));
+  if(wz.ws.length)pat.forEach((di,i)=>wz.sched[DAYS[di]]=wz.ws[i%wz.ws.length].id);wz.order=wz.ws.map(w=>w.id)}
+function wzSync(){const ids=wz.ws.map(w=>w.id);wz.order=wz.order.filter(id=>ids.includes(id)).concat(ids.filter(id=>!wz.order.includes(id)));
+  DAYS.forEach(d=>{if(!ids.includes(wz.sched[d]))wz.sched[d]="REST"})}
+function renderWizard(m){
+  if(!wz)return startWizard(flow);
+  const st=wz.step,head=`<div class="step">${flow==="meso"?`Mesocycle ${mesoOf(wkWeek)} · `:""}Step ${st} of 4</div>`;
+  const nav=(next,back)=>`<button class="btn" id="zn">${next}</button><button class="btn alt" id="zb" style="margin-top:8px">${back}</button>`;
+  let h="";
+  if(st===1){
+    h=`${head}<h2 class="ptitle">How do you train?</h2><div class="sub" style="margin-bottom:12px">You can change all of this later in Settings.</div>
+    <div class="ex"><div class="lab">Training days per week</div><div class="nums">${[2,3,4,5,6,7].map(n=>`<button class="${n===wz.days?"on":""}" data-wd="${n}">${n}</button>`).join("")}</div></div>
+    <div class="ex"><div class="lab">Schedule</div>
+     <button class="opt ${wz.mode==="rotate"?"on":""}" data-wm="rotate"><span class="radio"></span><span><b>Rotate in order</b><small>Workouts go A → B → C → A… Train whenever you can, and Home shows what’s next.</small></span></button>
+     <button class="opt ${wz.mode==="fixed"?"on":""}" data-wm="fixed"><span class="radio"></span><span><b>Fixed days</b><small>Each workout belongs to set weekdays, for example Upper on Monday and Thursday.</small></span></button></div>
+    ${nav("Next: pick a template",flow==="onb"?"Skip, use the default plan":flow==="meso"?"Skip, keep my current plan":"Cancel")}`}
+  else if(st===2){
+    const opts=[];if(wz.ws.length&&liveIds().length)opts.push(["keep","Keep my current workouts",liveIds().map(id=>PLAN[id].t).join(" · "),"Current"]);
+    (TPL[wz.days]||[]).forEach(([n,l],i)=>opts.push([String(i),n,l.split("|").join(" · "),i===0?"Popular":""]));
+    opts.push(["scratch","Start from scratch","Name your own workouts",""]);
+    h=`${head}<h2 class="ptitle">Pick a starting point</h2><div class="sub" style="margin-bottom:12px">Suggested for ${wz.days} days a week. Templates come empty: you add the exercises.</div>
+    ${opts.map(([k,n,l,pill])=>`<button class="ex tpl ${wz.tpl===k?"sel":""}" data-tp="${k}"><span><b>${esc(n)}</b><small>${esc(l)}</small></span>${pill?`<span class="pill">${pill}</span>`:""}</button>`).join("")}
+    ${nav("Next: your workouts","Back")}`}
+  else if(st===3){
+    h=`${head}<h2 class="ptitle">Your workouts</h2><div class="sub" style="margin-bottom:12px">Name each workout and tap the muscle groups it trains.</div>
+    ${wz.ws.map((w,i)=>`<div class="ex"><div class="name"><input type="text" data-wn="${i}" value="${esc(w.t)}" placeholder="Workout name"><button class="chip" data-wr="${i}">Remove</button></div>
+     <div class="chips wrapc">${MUSCLES.map(x=>`<button class="chip ${w.m.includes(x)?"on":""}" data-wc="${i}" data-mu="${x}">${x}</button>`).join("")}</div></div>`).join("")}
+    ${wz.ws.length?"":`<div class="empty">No workouts yet. Add your first one below.</div>`}
+    <button class="btn alt" id="zadd" style="margin-bottom:12px">+ Add workout</button>
+    <div class="meta" id="zmsg"></div>${nav(wz.mode==="rotate"?"Next: set the order":"Next: pick the days","Back")}`}
+  else{
+    const ab=w=>abbr(w.id,w.t);
+    h=`${head}<h2 class="ptitle">${wz.mode==="rotate"?"Rotation order":"Training days"}</h2>`;
+    if(wz.mode==="rotate"){const ws=wz.order.map(id=>wz.ws.find(w=>w.id===id)).filter(Boolean);
+      h+=`<div class="sub" style="margin-bottom:12px">You’ll go through these in order, then start again.</div><div class="ex" style="padding:4px 12px">${ws.map((w,i)=>`<div class="rot"><span class="num">${i+1}</span><span style="flex:1"><b>${esc(w.t||"Workout")}</b><div class="meta" style="margin:0">${w.m.join(" · ")||"No muscle groups"}</div></span><button class="chip mv" data-ou="${i}">↑</button><button class="chip mv" data-od="${i}">↓</button></div>`).join("")}</div>`}
+    else{const used=DAYS.filter(d=>wz.sched[d]!=="REST").length;
+      h+=`<div class="sub" style="margin-bottom:12px">Tap the days for each workout. A workout can go on more than one day. ${used} training day${used===1?"":"s"} picked.</div>
+      ${wz.ws.map(w=>`<div class="ex"><b>${esc(w.t||"Workout")}</b>${DAYS.some(d=>wz.sched[d]===w.id)?"":`<span class="meta" style="color:var(--accent)"> · no days picked yet</span>`}<div class="wkd">${DAYS.map((d,i)=>{const o=wz.sched[d],mine=o===w.id,other=o!=="REST"&&!mine?wz.ws.find(x=>x.id===o):null;
+        return `<button class="${mine?"on":other?"tk":""}" data-fw="${w.id}" data-fd="${d}"><span>${"MTWTFSS"[i]}</span><i>${mine?"✓":other?esc(ab(other)):""}</i></button>`}).join("")}</div></div>`).join("")}`}
+    h+=nav("Finish and add exercises","Back")}
+  m.innerHTML=h;
+  const go=n=>{wz.step=n;render();window.scrollTo(0,0)};
+  $("#zb").onclick=()=>{if(st>1)return go(st-1);const back=flow==="onb"||flow==="meso"?"home":"settings";wz=null;flow=null;view=back;render()};
+  if(st===1){
+    m.querySelectorAll("[data-wd]").forEach(b=>b.onclick=()=>{wz.days=+b.dataset.wd;if(wz.tpl!=="keep")wz.tpl="0";render()});
+    m.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{wz.mode=b.dataset.wm;render()});
+    $("#zn").onclick=()=>go(2)}
+  else if(st===2){
+    m.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{wz.tpl=b.dataset.tp;render()});
+    $("#zn").onclick=()=>{const k=wz.tpl;
+      if(k==="keep"){const ids=liveIds();wz.ws=ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()}));wz.order=(mode==="rotate"?order:ids).filter(id=>ids.includes(id));wz.sched={...sched};
+        if(wz.mode==="fixed"&&!DAYS.some(d=>ids.includes(wz.sched[d])))wzAssign()}
+      else if(k==="scratch"){wz.ws=Array.from({length:Math.min(wz.days,6)},(_,i)=>({id:newId(),t:"Workout "+"ABCDEF"[i],m:[]}));wzAssign()}
+      else{const t=(TPL[wz.days]||[])[+k];if(t){wz.ws=t[1].split("|").map(n=>({id:newId(),t:n,m:musclesFor(n)}));wzAssign()}}
+      go(3)}}
+  else if(st===3){
+    m.querySelectorAll("[data-wn]").forEach(el=>el.oninput=()=>{wz.ws[+el.dataset.wn].t=el.value.replace(/\|/g,"/")});
+    m.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{const w=wz.ws[+b.dataset.wc],x=b.dataset.mu;w.m=w.m.includes(x)?w.m.filter(y=>y!==x):MUSCLES.filter(y=>w.m.includes(y)||y===x);render()});
+    m.querySelectorAll("[data-wr]").forEach(b=>b.onclick=()=>{wz.ws.splice(+b.dataset.wr,1);wzSync();render()});
+    $("#zadd").onclick=()=>{wz.ws.push({id:newId(),t:"Workout "+"ABCDEFGHIJ"[Math.min(wz.ws.length,9)],m:[]});wzSync();render();
+      const l=m.querySelectorAll("[data-wn]");if(l.length){l[l.length-1].focus();l[l.length-1].select()}};
+    $("#zn").onclick=()=>{wz.ws.forEach(w=>w.t=w.t.trim());if(!wz.ws.length){$("#zmsg").textContent="Add at least one workout.";return}
+      if(wz.ws.some(w=>!w.t)){$("#zmsg").textContent="Give every workout a name.";return}
+      wzSync();if(wz.mode==="fixed"&&!DAYS.some(d=>wz.sched[d]!=="REST"))wzAssign();go(4)}}
+  else{
+    m.querySelectorAll("[data-ou]").forEach(b=>b.onclick=()=>{const i=+b.dataset.ou;if(i>0){[wz.order[i-1],wz.order[i]]=[wz.order[i],wz.order[i-1]];render()}});
+    m.querySelectorAll("[data-od]").forEach(b=>b.onclick=()=>{const i=+b.dataset.od;if(i<wz.order.length-1){[wz.order[i+1],wz.order[i]]=[wz.order[i],wz.order[i+1]];render()}});
+    m.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{const d=b.dataset.fd,id=b.dataset.fw;wz.sched[d]=wz.sched[d]===id?"REST":id;render()});
+    $("#zn").onclick=finishWizard}
 }
+async function finishWizard(){
+  if(flow==="meso")for(const k of Object.keys(logs))if((k.startsWith("sub|")||k.startsWith("sets|"))&&atWeek(k,wkWeek)!=null)await setFrom(k,wkWeek,null);
+  wz.ws.forEach(w=>{if(PLAN[w.id]){PLAN[w.id].t=w.t;PLAN[w.id].m=w.m.slice()}else PLAN[w.id]={t:w.t,m:w.m.slice(),x:[]}});
+  mode=wz.mode;const ids=wz.ws.map(w=>w.id);
+  order=(wz.mode==="rotate"?wz.order:ids).filter(id=>ids.includes(id));
+  if(wz.mode==="fixed")sched={...wz.sched};
+  DAYS.forEach(d=>{if(!ids.includes(sched[d]))sched[d]="REST"});
+  await wPut({k:"_sched",s:sched});await wPut({k:"_mode",mode,order});await savePlan();
+  exSel=ids[0]||null;wkRot=null;rotOcc=0;wz=null;view="editex";render();window.scrollTo(0,0)}
 
 // ---------- dates ----------
 const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -794,7 +947,7 @@ function renderSettings(m){
   m.innerHTML=`<div class="shead"><h2>Settings</h2><button class="chip" id="bk">Done</button></div>
   <div class="sgh">Training</div>
   <div class="sg">
-    ${row("cw",ic("var(--accent)",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),"Set up your week","")}
+    ${row("cw",ic("var(--accent)",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),"Set up your plan",mode==="rotate"?"Rotation":"Fixed days")}
     ${row("ee",ic("#ff9500",'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),"Edit exercises","")}
   </div>
   <div class="sgf">${isDeload(wkWeek)?`Deload week, between Mesocycle ${mesoOf(wkWeek)} and ${mesoOf(wkWeek)+1}`:`Mesocycle ${mesoOf(wkWeek)} · ${wkLabel(wkWeek)}`}. Each mesocycle is ${MESO} training weeks; deload weeks are not counted.</div>
@@ -817,7 +970,7 @@ function renderSettings(m){
   </div>
   <div class="sgf">Everything stays on this device. Nothing is ever uploaded. Back up regularly so you don’t lose your data.</div>
   <div style="height:16px"></div>`;
-  $("#cw").onclick=()=>{draft=null;view="setup";render()};
+  $("#cw").onclick=()=>startWizard(null);
   $("#ee").onclick=()=>{view="editex";render()};
   $("#bk").onclick=()=>{view="home";render()};
   $("#bkup").onclick=backupData;
@@ -828,11 +981,13 @@ function renderSettings(m){
 // ---------- plan editing (Settings only) ----------
 const BASE=["TUE","WED","THU","SAT","SUN"];
 let exDay=(new Date().getDay()+6)%7;
-function savePlan(){const ex={},t={};Object.keys(PLAN).forEach(id=>{ex[id]=PLAN[id].x;if(id.startsWith("C_"))t[id]=PLAN[id].t});return wPut({k:"_plan",ex,t})}
+function savePlan(){const ex={},t={},mu={};Object.keys(PLAN).forEach(id=>{ex[id]=PLAN[id].x;t[id]=PLAN[id].t;mu[id]=PLAN[id].m||[]});return wPut({k:"_plan",ex,t,m:mu})}
 function applyPlan(){
   Object.values(sched).forEach(id=>{if(id!=="REST"&&!PLAN[id])PLAN[id]={t:"Custom workout",x:[]}});
-  const p=logs._plan;if(!p)return;
-  for(const id in p.ex){if(!PLAN[id])PLAN[id]={t:"Custom workout",x:[]};PLAN[id].x=p.ex[id];if(p.t&&p.t[id])PLAN[id].t=p.t[id]}
+  const p=logs._plan;
+  if(p)for(const id in p.ex){if(!PLAN[id])PLAN[id]={t:"Custom workout",x:[]};PLAN[id].x=p.ex[id];if(p.t&&p.t[id])PLAN[id].t=p.t[id];if(p.m&&p.m[id])PLAN[id].m=p.m[id]}
+  Object.keys(PRESET_M).forEach(id=>{if(PLAN[id]&&!PLAN[id].m)PLAN[id].m=PRESET_M[id].slice()});
+  if(logs._mode){mode=logs._mode.mode||"fixed";order=(logs._mode.order||[]).filter(id=>PLAN[id])}
 }
 function pickEx(cb){
   $("#sheet").innerHTML=`<div class="shd"><div class="shr"><button class="chip" id="back">‹ Back</button><h2>Add exercise</h2></div><input type="text" id="sq" placeholder="Search, or type your own" autocomplete="off"></div><div id="sl" style="margin-top:8px"></div><div class="row"><button class="btn alt" id="sx">Cancel</button></div>`;
@@ -848,21 +1003,22 @@ function pickEx(cb){
 }
 const RESTS=["30 sec","45 sec","1 min","75 sec","90 sec","2 min","2.5 min","3 min","4 min","5 min"];
 const restOpts=cur=>{cur=cur||"90 sec";const l=RESTS.includes(cur)?RESTS:[cur,...RESTS];return l.map(r=>`<option ${r===cur?"selected":""}>${esc(r)}</option>`).join("")};
+let exSel=null;
 function renderEditEx(m){
-  const sid=sess(exDay),ss=PLAN[sid],rest=sid==="REST";
-  let h=`${flow?`<div class="meta">${flow==="meso"?`MESOCYCLE ${mesoOf(wkWeek)} · `:""}STEP 2 OF 2</div><h2 style="margin:2px 0 4px;font-size:22px">Choose your exercises</h2>`:`<h2 class="ptitle">Edit exercises</h2>`}<div class="sub" style="margin-bottom:8px">Add, remove or reorder the exercises for each day.${flow?" Tap each day along the top.":""}</div>
-  <div class="chips">${DAYS.map((d,i)=>`<button class="chip ${i===exDay?"on":""}" data-i="${i}">${d[0]+d.slice(1).toLowerCase()}</button>`).join("")}</div>`;
-  if(rest)h+=`<div class="ex"><b>${FULL[exDay]} is a rest day</b><div class="meta">Set this day to a workout first, then you can add exercises.</div><button class="btn alt" id="cw2" style="margin-top:8px">Set up your week</button></div>`;
+  const ids=liveIds();if(!ids.includes(exSel))exSel=ids[0]||null;const ss=exSel?PLAN[exSel]:null,rest=!ss;
+  let h=`${flow?`<div class="step">${flow==="meso"?`Mesocycle ${mesoOf(wkWeek)} · `:""}Last step</div><h2 class="ptitle">Add your exercises</h2>`:`<h2 class="ptitle">Edit exercises</h2>`}<div class="sub" style="margin-bottom:8px">${flow?"Pick each workout along the top and add its exercises.":"Add, remove or reorder the exercises in each workout."}</div>
+  <div class="chips">${ids.map(id=>`<button class="chip ${id===exSel?"on":""}" data-x="${id}">${esc(PLAN[id].t)}</button>`).join("")}</div>`;
+  if(rest)h+=`<div class="ex"><b>No workouts yet</b><div class="meta">Set up your plan first, then add exercises to each workout.</div><button class="btn alt" id="cw2" style="margin-top:8px">Set up your plan</button></div>`;
   else{
-    h+=`<h2>${esc(ss.t)}</h2>`;
-    if(sid.startsWith("C_"))h+=`<div style="margin-bottom:10px"><label>Workout name</label><input type="text" id="wn" value="${esc(ss.t)}"></div>`;
+    h+=`<div style="margin:12px 0 8px"><label>Workout name</label><input type="text" id="wn" value="${esc(ss.t)}"></div>
+    <label>Muscle groups</label><div class="chips wrapc" style="margin-bottom:12px">${MUSCLES.map(x=>`<button class="chip ${(ss.m||[]).includes(x)?"on":""}" data-mu="${x}">${x}</button>`).join("")}</div>`;
     h+=ss.x.map((s,i)=>{const e=s.split("|");return `<div class="ex"><div class="exh"><b>${esc(e[1])}</b><div style="display:flex;gap:6px"><button class="chip mv" data-i="${i}" data-d="-1">↑</button><button class="chip mv" data-i="${i}" data-d="1">↓</button><button class="chip rmx" data-i="${i}">Remove</button></div></div>
     <div class="row" style="margin:8px 0 0"><div style="flex:1"><label>Sets</label><input type="text" inputmode="numeric" data-i="${i}" data-f="4" value="${esc(e[4])}"></div><div style="flex:1"><label>Reps</label><input type="text" data-i="${i}" data-f="5" value="${esc(e[5])}"></div></div><div class="row" style="margin:8px 0 0"><div style="flex:1"><label>RIR</label><input type="text" inputmode="decimal" data-i="${i}" data-f="7" placeholder="3" value="${esc(e[7]||"3")}"></div><div style="flex:1"><label>Tempo</label><input type="text" inputmode="numeric" data-i="${i}" data-f="2" placeholder="3010" value="${esc(e[2]||"")}"></div></div><div style="margin-top:8px"><label>Rest between sets</label><select data-i="${i}" data-f="3">${restOpts(e[3])}</select></div></div>`}).join("");
     h+=`<button class="btn" id="addx">+ Add exercise</button>`;
   }
   m.innerHTML=h+`<button class="btn ${flow?"":"alt"}" id="bk2" style="margin-top:8px">${flow?"Finish":"Done"}</button>`;
-  m.querySelectorAll(".chips .chip").forEach(b=>b.onclick=()=>{exDay=+b.dataset.i;render()});
-  if(rest){$("#cw2").onclick=()=>{draft=null;view="setup";render()}}
+  m.querySelectorAll(".chip[data-x]").forEach(b=>b.onclick=()=>{exSel=b.dataset.x;render()});
+  if(rest){$("#cw2").onclick=()=>startWizard(flow)}
   else{
     m.querySelectorAll("input[data-f],select[data-f]").forEach(el=>el.onchange=()=>{
       const i=+el.dataset.i,f=+el.dataset.f,e=ss.x[i].split("|");
@@ -871,7 +1027,9 @@ function renderEditEx(m){
     m.querySelectorAll(".mv").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=ss.x.length)return;[ss.x[i],ss.x[j]]=[ss.x[j],ss.x[i]];savePlan();render()});
     m.querySelectorAll(".rmx").forEach(b=>b.onclick=()=>{if(!b.dataset.a){b.dataset.a=1;b.textContent="Confirm";b.classList.add("on");return}ss.x.splice(+b.dataset.i,1);savePlan();render()});
     $("#addx").onclick=()=>pickEx(nm=>{ss.x.push(`N${Math.floor(Math.random()*1e7)}|${nm}|3010|90 sec|3|8-12|`);savePlan();render()});
-    if($("#wn"))$("#wn").oninput=e=>{ss.t=e.target.value.trim()||"Custom workout";savePlan()};
+    $("#wn").oninput=e=>{ss.t=e.target.value.replace(/\|/g,"/").trim()||"Workout";savePlan()};
+    $("#wn").onchange=()=>render();
+    m.querySelectorAll(".chip[data-mu]").forEach(b=>b.onclick=()=>{const x=b.dataset.mu,cur=ss.m||[];ss.m=cur.includes(x)?cur.filter(y=>y!==x):MUSCLES.filter(y=>cur.includes(y)||y===x);savePlan();render()});
   }
   $("#bk2").onclick=()=>{view=flow?"home":"settings";flow=null;render()};
 }

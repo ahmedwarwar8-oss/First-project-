@@ -198,10 +198,16 @@ h1{letter-spacing:-.02em}
 .th span{padding:22px 8px 7px;display:flex;flex-direction:column;gap:1px;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .th span b{font-size:12px;font-weight:700}
 .th span em{font-style:normal;font-size:10.5px;opacity:.85}
-nav{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
-nav button{font-size:10.5px;letter-spacing:.01em}
-nav button i svg{transition:transform .15s}
-nav button.on i svg{transform:translateY(-1px)}
+/* floating pill tab bar */
+:root{--glass:rgba(255,255,255,.78);--glass-edge:rgba(0,0,0,.08);--tab-on:rgba(118,118,128,.14);--tab-ink:#1c1c1e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(38,38,44,.74);--glass-edge:rgba(255,255,255,.1);--tab-on:rgba(255,255,255,.12);--tab-ink:#f2f2f5}}
+:root[data-theme="dark"]{--glass:rgba(38,38,44,.74);--glass-edge:rgba(255,255,255,.1);--tab-on:rgba(255,255,255,.12);--tab-ink:#f2f2f5}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:6px;gap:2px;border:1px solid var(--glass-edge);border-top:1px solid var(--glass-edge);border-radius:36px;
+  background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:0 10px 30px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.06);z-index:15}
+nav button{color:var(--tab-ink);font-size:12px;font-weight:500;letter-spacing:.01em;padding:7px 0 6px;border-radius:28px;transition:background .2s}
+nav button.on{color:var(--tab-ink);background:var(--tab-on);font-weight:600}
+nav button i{margin-bottom:2px}
+nav button i svg{width:25px;height:25px;stroke-width:2.1}
 .sgh,.gh{letter-spacing:.05em}
 .prow{font-variant-numeric:tabular-nums}
 select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
@@ -209,8 +215,9 @@ select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(
 html{background:var(--bg)}
 header{padding:10px 16px 4px;min-height:52px}
 .logo{width:32px;height:32px}
-body{min-height:0;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
-.hm .ex{padding:clamp(8px,calc(3.6vh - 11px),20px) 14px;margin-bottom:clamp(7px,calc(2.2vh - 5px),16px)}
+body{min-height:0;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@media (max-height:620px){nav{bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:4px}nav button{padding:5px 0 4px;font-size:11px}nav button i svg{width:22px;height:22px}body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
+.hm .ex{padding:clamp(7px,calc(3.6vh - 12px),20px) 14px;margin-bottom:clamp(6px,calc(2.2vh - 6px),16px)}
 .hgr{display:flex;align-items:baseline;justify-content:space-between;margin:clamp(0px,calc(2vh - 11px),10px) 0 clamp(6px,calc(2.6vh - 8px),18px)}
 .hgr h2{margin:0;font-size:clamp(20px,calc(4.4vh - 5px),30px)}
 .hgr .sub{font-size:clamp(13px,1.9vh,15px)}

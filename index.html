@@ -688,14 +688,14 @@ function renderBp(m){
 
 // ---------- cardio ----------
 // Sessions are stored as cardio|<id> {d (date), type, min, km?, kcal?, hr?}. Weekly goal in _cardio {goal} (minutes).
-const CTYPES=["Walk","Run","Cycle","Row","Stairs","Elliptical","Swim","HIIT","Other"];
+const CTYPES=["Walk","Recumbent bike","Cycle","Stair master"];
 let cdDate=today(),cdType="Walk",cdEdit=null;
 const cdGoal=()=>logs._cardio&&logs._cardio.goal||150;
 const cdAll=()=>Object.keys(logs).filter(k=>k.startsWith("cardio|")).map(k=>logs[k]).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.t||0)-(a.t||0));
 const isoDay=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 const monOf=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return isoDay(x)};
 const cdWeekMin=(mon=monOf(localDay()))=>cdAll().filter(e=>monOf(e.d)===mon).reduce((a,e)=>a+e.min,0);
-const paceOf=e=>{if(!e.km||!e.min)return "";if(e.type==="Cycle")return `${(e.km/(e.min/60)).toFixed(1)} km/h`;
+const paceOf=e=>{if(!e.km||!e.min)return "";if(e.type==="Cycle"||e.type==="Recumbent bike")return `${(e.km/(e.min/60)).toFixed(1)} km/h`;
   const sp=e.min/e.km,mm=Math.floor(sp),ss=Math.round((sp-mm)*60);return `${mm}:${String(ss===60?0:ss).padStart(2,"0")} /km`};
 function cdChart(){const W=340,H=170,L=30,R=8,T=18,B=26,this_=monOf(localDay()),weeks=[];
   for(let i=7;i>=0;i--){const x=new Date(this_+"T12:00:00");x.setDate(x.getDate()-7*i);const mon=isoDay(x);weeks.push({mon,min:cdWeekMin(mon)})}
@@ -717,7 +717,7 @@ function renderCardio(m){
    <div class="cbar"><div style="width:${pc}%;background:${wk>=g?"#34c759":"var(--accent)"}"></div></div>
    <div class="meta">${wk>=g?"Weekly goal reached. Nice work.":`${g-wk} min to go this week.`}</div></div>
   <div class="ex"><h3>${cur?"Edit session":"Log a session"}</h3>
-   <div class="chips wrapc" style="margin:8px 0 2px">${CTYPES.map(t=>`<button class="chip ${t===cdType?"on":""}" data-ct="${t}">${t}</button>`).join("")}</div>
+   <div class="chips wrapc" style="margin:8px 0 2px">${(CTYPES.includes(cdType)?CTYPES:[...CTYPES,cdType]).map(t=>`<button class="chip ${t===cdType?"on":""}" data-ct="${t}">${esc(t)}</button>`).join("")}</div>
    <div class="row"><div style="flex:1"><label>Date</label><input type="date" id="cdd" value="${cdDate}"></div>${fld("cdm","Duration (min)","e.g. 30",cur&&cur.min,"numeric")}</div>
    <div class="row">${fld("cdk","Distance (km)","Optional",cur&&cur.km,"decimal")}${fld("cdc","Calories","Optional",cur&&cur.kcal,"numeric")}${fld("cdh","Avg HR (bpm)","Optional",cur&&cur.hr,"numeric")}</div>
    <button class="btn" id="cds">${cur?"Update session":"Save session"}</button>
@@ -736,10 +736,10 @@ function renderCardio(m){
     if(km<0||km>300){msg.textContent="Distance should be between 0 and 300 km.";return}
     if(hr&&(hr<30||hr>230)){msg.textContent="Average heart rate should be between 30 and 230 bpm.";return}
     const o={k:cdEdit||"cardio|"+Date.now(),d:cdDate,type:cdType,min:mn,t:Date.now()};if(km)o.km=Math.round(km*100)/100;if(kc)o.kcal=kc;if(hr)o.hr=hr;
-    await wPut(o);cdEdit=null;cdDate=today();render()};
+    await wPut(o);cdEdit=null;cdDate=today();if(!CTYPES.includes(cdType))cdType="Walk";render()};
   if($("#cdx"))$("#cdx").onclick=async()=>{const b=$("#cdx");if(!b.dataset.a){b.dataset.a=1;b.textContent="Tap again to delete";b.style.background="var(--accent)";b.style.color="#fff";return}
     await wDel(cdEdit);cdEdit=null;cdDate=today();render()};
-  if($("#cdn"))$("#cdn").onclick=()=>{cdEdit=null;cdDate=today();render()};
+  if($("#cdn"))$("#cdn").onclick=()=>{cdEdit=null;cdDate=today();if(!CTYPES.includes(cdType))cdType="Walk";render()};
   m.querySelectorAll("[data-ce]").forEach(r=>r.onclick=()=>{cdEdit=r.dataset.ce;render();window.scrollTo({top:0,behavior:"smooth"})});
   $("#cdg").onclick=()=>{const close=()=>$("#modal").classList.remove("on");
     $("#sheet").innerHTML=`<div class="shr"><button class="chip" id="back">‹ Back</button><h2>Weekly cardio goal</h2></div>

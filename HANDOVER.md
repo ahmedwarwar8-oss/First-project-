@@ -37,6 +37,7 @@ The app has five tabs along the bottom, plus Settings, which opens from the gear
 | Plan setup | Four steps: training days per week and schedule (**Rotate in order** or **Fixed days**); an empty template for that many days (or keep current, or start from scratch); name each workout and tap its muscle groups; then set the rotation order or tap the days for each workout (a workout can sit on several days). Then add exercises. Opened from Settings → Set up your plan, the first-launch welcome, and the start of each mesocycle. |
 | Rotation mode | Workouts tab shows the workouts as chips with the next one marked; doing a workout again in the same calendar week creates Session 2. Home shows Next up (or In progress within 3 hours of logging) and this week's pass through the rotation. Mesocycle weeks stay calendar weeks. |
 | Mesocycles | 12 training weeks, then a deload week. Going past week 12 prompts the deload (half the sets, about 50–60% weight, RIR 4–5). After the deload, the next mesocycle offers "Set up a new plan" or "Keep my current plan". Each mesocycle keeps the plan it used. |
+| Cardio (Stats → Cardio) | Log sessions (type, date, minutes, optional km, calories, average heart rate) with pace or speed shown; weekly goal in minutes (default 150) with a progress bar; 8-week minutes chart; tap a session to edit or delete. Home's third tile shows this week's cardio minutes. |
 | Progress | Pick an exercise to see a chart and table of average volume per set (kg × reps) by week. Deload weeks are left out. |
 | Weight | Log body weight by date, with a chart and a list showing the change between entries. |
 | Photos | Gallery with + Add photos (resized to 1600 px JPEG). Tap a photo to edit its label and date or delete it. Select to compare: pick two photos, then Compare selected opens a before/after slider (older on the left), with Swap sides and Pick other photos. |
@@ -54,7 +55,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v46`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v47`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -74,6 +75,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | `_plan`, `_sched`, `_mode` | Workouts (`ex` exercises, `t` names, `m` muscle groups); which workout falls on each weekday (fixed mode); `mode` (`fixed`/`rotate`), the rotation `order` and weekly `rest` days |
 | `_meta` | Current running week number |
 | `bw\|<date>` | Body-weight entry in kg |
+| `cardio\|<id>`, `_cardio` | Cardio session `{d, type, min, km?, kcal?, hr?}`; weekly goal in minutes |
 | `_onb`, `_backup`, `_pbackup` | First-launch done flag; time of the last data backup; time of the last photo backup |
 
 **Weeks and mesocycles.** The week is a single running counter. A mesocycle is 12 training weeks only; the deload week sits between mesocycles and is not counted as part of one. Internally the counter runs in 13-week cycles (12 training + 1 deload). Swaps and set changes are stored with the week they start from, so they carry forward without rewriting earlier weeks.
@@ -100,6 +102,8 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 8 Dec | Cardio tracker in Stats, Cardio tile on Home |
+| 7 Dec | Floating pill tab bar |
 | 28 Nov | Setup: pick rest days; in rotation, Home shows Rest day with Train anyway |
 | 28 Nov | Templates use one workout per type (no A/B copies); it repeats through the week |
 | 28 Nov | Flexible plans: named workouts with muscle groups, rotation or fixed days, 4-step setup with empty templates |

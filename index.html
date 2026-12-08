@@ -101,6 +101,11 @@ nav button i{display:flex;justify-content:center;font-style:normal;margin-bottom
 .stat .l{font-size:12px;color:var(--muted)}
 .mv,.rmx{padding:4px 10px;font-size:12px}
 .dlb{border:2px solid var(--accent)}
+.cbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.cbar div{height:100%;border-radius:6px;transition:width .3s}
+.cdr{grid-template-columns:auto 1fr;gap:12px;align-items:center;cursor:pointer}
+.cdr span:nth-child(2){font-size:13.5px}
+.seg button{padding:9px 0;font-size:13.5px}
 #cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 #cam[hidden]{display:none!important}
 .ctop{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;gap:6px}
@@ -304,8 +309,8 @@ async function load(){
 function render(){
   urls.forEach(URL.revokeObjectURL);urls=[];
   $("#gear").style.visibility=view==="home"?"visible":"hidden";
-  $("#t-gal").className=view==="gal"||view==="cmp"?"on":"";$("#t-home").className=view==="home"?"on":"";$("#t-wk").className=view==="wk"?"on":"";$("#t-stats").className=view==="prog"||view==="bw"||view==="bp"?"on":"";
-  const m=$("#main");if(view==="wk"){renderWk(m);return}if(view==="prog"){renderProg(m);return}if(view==="bw"){renderBw(m);return}if(view==="bp"){renderBp(m);return}if(view==="home"){renderHome(m);return}if(view==="settings"){renderSettings(m);return}if(view==="editex"){renderEditEx(m);return}if(view==="su"){renderWizard(m);return}
+  $("#t-gal").className=view==="gal"||view==="cmp"?"on":"";$("#t-home").className=view==="home"?"on":"";$("#t-wk").className=view==="wk"?"on":"";$("#t-stats").className=view==="prog"||view==="bw"||view==="bp"||view==="cd"?"on":"";
+  const m=$("#main");if(view==="wk"){renderWk(m);return}if(view==="prog"){renderProg(m);return}if(view==="bw"){renderBw(m);return}if(view==="bp"){renderBp(m);return}if(view==="cd"){renderCardio(m);return}if(view==="home"){renderHome(m);return}if(view==="settings"){renderSettings(m);return}if(view==="editex"){renderEditEx(m);return}if(view==="su"){renderWizard(m);return}
   if(view!=="gal"){pick=null;del=null}
   if(view==="gal"){
     const picking=!!pick,deleting=!!del,warn=ok?"":`<div class="note" style="color:var(--accent);margin:0 0 10px">This browser is blocking local storage, so photos will disappear when you close the app. Try opening the link directly in Safari rather than inside another app.</div>`;
@@ -599,7 +604,7 @@ function renderProg(m){
 
 // ---------- body weight ----------
 let statsView="prog";
-function statsSeg(){statsView=view;return `<div class="seg"><button data-sv="prog" class="${view==="prog"?"on":""}">Lifts</button><button data-sv="bw" class="${view==="bw"?"on":""}">Weight</button><button data-sv="bp" class="${view==="bp"?"on":""}">Heart</button></div>`}
+function statsSeg(){statsView=view;return `<div class="seg"><button data-sv="prog" class="${view==="prog"?"on":""}">Lifts</button><button data-sv="bw" class="${view==="bw"?"on":""}">Weight</button><button data-sv="bp" class="${view==="bp"?"on":""}">Heart</button><button data-sv="cd" class="${view==="cd"?"on":""}">Cardio</button></div>`}
 const bwUnit="kg"; let bwDate=today();
 function renderBw(m){
   const es=Object.keys(logs).filter(k=>k.startsWith("bw|")).map(k=>logs[k]).sort((a,b)=>a.d<b.d?-1:1);
@@ -677,6 +682,68 @@ function renderBp(m){
   if($("#pdl"))$("#pdl").onclick=async()=>{const b=$("#pdl");
     if(!b.dataset.a){b.dataset.a=1;b.textContent="Tap again to delete";b.style.background="var(--accent)";b.style.color="#fff";return}
     await wDel("bp|"+bpDate);bpDate=today();render()};
+}
+
+// ---------- cardio ----------
+// Sessions are stored as cardio|<id> {d (date), type, min, km?, kcal?, hr?}. Weekly goal in _cardio {goal} (minutes).
+const CTYPES=["Walk","Run","Cycle","Row","Stairs","Elliptical","Swim","HIIT","Other"];
+let cdDate=today(),cdType="Walk",cdEdit=null;
+const cdGoal=()=>logs._cardio&&logs._cardio.goal||150;
+const cdAll=()=>Object.keys(logs).filter(k=>k.startsWith("cardio|")).map(k=>logs[k]).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.t||0)-(a.t||0));
+const isoDay=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const monOf=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return isoDay(x)};
+const cdWeekMin=(mon=monOf(localDay()))=>cdAll().filter(e=>monOf(e.d)===mon).reduce((a,e)=>a+e.min,0);
+const paceOf=e=>{if(!e.km||!e.min)return "";if(e.type==="Cycle")return `${(e.km/(e.min/60)).toFixed(1)} km/h`;
+  const sp=e.min/e.km,mm=Math.floor(sp),ss=Math.round((sp-mm)*60);return `${mm}:${String(ss===60?0:ss).padStart(2,"0")} /km`};
+function cdChart(){const W=340,H=170,L=30,R=8,T=18,B=26,this_=monOf(localDay()),weeks=[];
+  for(let i=7;i>=0;i--){const x=new Date(this_+"T12:00:00");x.setDate(x.getDate()-7*i);const mon=isoDay(x);weeks.push({mon,min:cdWeekMin(mon)})}
+  const g=cdGoal(),hi=Math.max(g,...weeks.map(w=>w.min))*1.15,bw=(W-L-R)/weeks.length,Y=v=>T+(1-v/hi)*(H-T-B);
+  let s=`<line x1="${L}" x2="${W-R}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${W-R}" y="${Y(g)-5}" text-anchor="end" font-size="10" style="fill:var(--muted)">Goal ${g}</text>`;
+  s+=`<text x="${L-6}" y="${Y(0)+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">0</text>`;
+  weeks.forEach((w,i)=>{const x=L+i*bw+bw*.18,h=Y(0)-Y(w.min),cur=i===weeks.length-1;
+    s+=`<rect x="${x}" y="${Y(w.min)}" width="${bw*.64}" height="${Math.max(h,w.min?2:0)}" rx="4" fill="${w.min>=g?"#34c759":"var(--accent)"}" opacity="${cur?1:.75}"/>`;
+    if(w.min)s+=`<text x="${x+bw*.32}" y="${Y(w.min)-4}" text-anchor="middle" font-size="10" font-weight="600" style="fill:var(--text)">${w.min}</text>`;
+    s+=`<text x="${x+bw*.32}" y="${H-8}" text-anchor="middle" font-size="10" style="fill:var(--muted)">${cur?"This wk":fmt(w.mon).replace(/,.*$/,"")}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${s}</svg>`}
+function renderCardio(m){
+  const all=cdAll(),cur=cdEdit?logs[cdEdit]:null,wk=cdWeekMin(),g=cdGoal(),pc=Math.min(100,Math.round(wk/g*100));
+  if(cur){cdDate=cur.d;cdType=cur.type}
+  const fld=(id,l,ph,v,im)=>`<div style="flex:1"><label>${l}</label><input type="text" inputmode="${im}" id="${id}" placeholder="${ph}" value="${v??""}"></div>`;
+  let h=statsSeg()+`<div class="ex"><div class="exh"><b>This week</b><button class="chip swap" id="cdg">Goal ${g} min</button></div>
+   <div style="font-size:24px;font-weight:700;margin-top:4px">${wk} <span class="meta" style="font-size:14px;font-weight:400">of ${g} min · ${pc}%</span></div>
+   <div class="cbar"><div style="width:${pc}%;background:${wk>=g?"#34c759":"var(--accent)"}"></div></div>
+   <div class="meta">${wk>=g?"Weekly goal reached. Nice work.":`${g-wk} min to go this week.`}</div></div>
+  <div class="ex"><h3>${cur?"Edit session":"Log a session"}</h3>
+   <div class="chips wrapc" style="margin:8px 0 2px">${CTYPES.map(t=>`<button class="chip ${t===cdType?"on":""}" data-ct="${t}">${t}</button>`).join("")}</div>
+   <div class="row"><div style="flex:1"><label>Date</label><input type="date" id="cdd" value="${cdDate}"></div>${fld("cdm","Duration (min)","e.g. 30",cur&&cur.min,"numeric")}</div>
+   <div class="row">${fld("cdk","Distance (km)","Optional",cur&&cur.km,"decimal")}${fld("cdc","Calories","Optional",cur&&cur.kcal,"numeric")}${fld("cdh","Avg HR (bpm)","Optional",cur&&cur.hr,"numeric")}</div>
+   <button class="btn" id="cds">${cur?"Update session":"Save session"}</button>
+   ${cur?`<button class="btn del" id="cdx" style="margin-top:8px">Delete this session</button><button class="btn alt" id="cdn" style="margin-top:8px">Cancel editing</button>`:""}
+   <div class="meta" id="cdmsg" style="margin-top:6px"></div></div>`;
+  h+=`<div class="ex"><div class="meta" style="margin-bottom:6px">Minutes per week (last 8 weeks)</div>${cdChart()}</div>`;
+  if(all.length)h+=`<div class="ex"><div class="meta" style="margin-bottom:4px">Tap a session to edit it.</div>${all.slice(0,40).map(e=>`<div class="prow cdr ${e.k===cdEdit?"bpsel":""}" data-ce="${e.k}"><span>${fmt(e.d)}</span><span><b>${esc(e.type)}</b> · ${e.min} min${e.km?` · ${e.km} km`:""}${paceOf(e)?` · ${paceOf(e)}`:""}${e.kcal?` · ${e.kcal} kcal`:""}${e.hr?` · ${e.hr} bpm`:""}</span></div>`).join("")}</div>`;
+  else h+=`<div class="empty">No cardio yet. Log your first session above.</div>`;
+  m.innerHTML=h;
+  m.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{cdType=b.dataset.ct;m.querySelectorAll("[data-ct]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#cdd").onchange=e=>{cdDate=e.target.value||today()};
+  $("#cds").onclick=async()=>{const n=id=>num($(id).value),mn=Math.round(n("#cdm")),km=n("#cdk"),kc=Math.round(n("#cdc")),hr=Math.round(n("#cdh")),msg=$("#cdmsg");
+    cdDate=$("#cdd").value||today();
+    if(!mn||mn<1||mn>600){msg.textContent="Enter how many minutes, between 1 and 600.";return}
+    if(km<0||km>300){msg.textContent="Distance should be between 0 and 300 km.";return}
+    if(hr&&(hr<30||hr>230)){msg.textContent="Average heart rate should be between 30 and 230 bpm.";return}
+    const o={k:cdEdit||"cardio|"+Date.now(),d:cdDate,type:cdType,min:mn,t:Date.now()};if(km)o.km=Math.round(km*100)/100;if(kc)o.kcal=kc;if(hr)o.hr=hr;
+    await wPut(o);cdEdit=null;cdDate=today();render()};
+  if($("#cdx"))$("#cdx").onclick=async()=>{const b=$("#cdx");if(!b.dataset.a){b.dataset.a=1;b.textContent="Tap again to delete";b.style.background="var(--accent)";b.style.color="#fff";return}
+    await wDel(cdEdit);cdEdit=null;cdDate=today();render()};
+  if($("#cdn"))$("#cdn").onclick=()=>{cdEdit=null;cdDate=today();render()};
+  m.querySelectorAll("[data-ce]").forEach(r=>r.onclick=()=>{cdEdit=r.dataset.ce;render();window.scrollTo({top:0,behavior:"smooth"})});
+  $("#cdg").onclick=()=>{const close=()=>$("#modal").classList.remove("on");
+    $("#sheet").innerHTML=`<div class="shr"><button class="chip" id="back">‹ Back</button><h2>Weekly cardio goal</h2></div>
+    <label>Minutes per week</label><input type="text" inputmode="numeric" id="cdgi" value="${cdGoal()}" placeholder="e.g. 150">
+    <div class="meta" style="margin-top:6px">Common guidance is at least 150 minutes of moderate cardio a week.</div>
+    <div class="row"><button class="btn" id="cdgs">Save</button></div>`;
+    $("#modal").classList.add("on");$("#back").onclick=close;
+    $("#cdgs").onclick=async()=>{const v=Math.min(2000,Math.max(10,parseInt($("#cdgi").value)||150));await wPut({k:"_cardio",goal:v});close();render()}};
 }
 
 // ---------- home + setup ----------
@@ -757,7 +824,7 @@ function renderHome(m){
   <div class="stats">
    <div class="stat" data-go="bw"><div class="l">Weight</div><div class="v">${last?f(last.v):"—"}<small>${last?" kg":""}</small></div><div class="l">${last&&prev?(dv>0?"▲ ":dv<0?"▼ ":"")+f(Math.abs(dv))+" kg":last?fmt(last.d):"Tap to add"}</div></div>
    <div class="stat" data-go="gal"><div class="l">Photos</div><div class="v">${photos.length}</div><div class="l">${photos.length?fmt(photos[photos.length-1].date):"Tap to add"}</div></div>
-   <div class="stat" data-go="prog"><div class="l">Lifts</div><div class="v">${Object.keys(progData()).length}</div><div class="l">tracked</div></div></div>
+   <div class="stat" data-go="cd"><div class="l">Cardio</div><div class="v">${cdWeekMin()}<small> min</small></div><div class="l">of ${cdGoal()} this week</div></div></div>
   </div>`;
   if($("#go")&&go)$("#go").onclick=go;
   m.querySelectorAll(".dd[data-i]").forEach(b=>b.onclick=()=>{wkDay=+b.dataset.i;view="wk";render()});

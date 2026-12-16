@@ -507,7 +507,7 @@ function renderWk(m){
 function openWelcome(){
   const close=()=>$("#modal").classList.remove("on");
   $("#sheet").innerHTML=`<h2 style="margin-top:0">Welcome to Physiq</h2>
-  <p>Let’s set up your workout plan: how often you train, a starting template, your workouts and their exercises. It takes a couple of minutes, and you can change it any time in Settings.</p>
+  <p>Let’s set up your week: pick a workout or rest for each day, then add the exercises. You can change it any time in Settings.</p>
   <div class="row"><button class="btn" id="wsu">Set up my plan</button></div>
   <div class="row"><button class="btn alt" id="wdf">Use the default plan</button></div>`;
   $("#modal").classList.add("on");
@@ -851,122 +851,57 @@ function heartCard(){
   return `<div class="ex hhr" data-go="bp"><div class="exh"><b>Heart</b><span class="meta">Latest ${fmt(last)}</span></div>
   <div class="hh"><div><div class="l">Blood pressure</div><div class="v">${b1?`${b1.sys}/${b1.dia}<small> mmHg</small>`:"—"}</div><div class="l">${b1&&b0?`${ch(b1.sys,b0.sys)} / ${ch(b1.dia,b0.dia).replace(/^no change$/,"–")}`:b1?fmt(b1.d):"Not logged"}</div></div>
   <div><div class="l">Resting HR</div><div class="v">${h1?`${h1.hr}<small> bpm</small>`:"—"}</div><div class="l">${h1&&h0?ch(h1.hr,h0.hr):h1?fmt(h1.d):"Not logged"}</div></div></div></div>`}
-// ---------- setup wizard ----------
-let wz=null;
-const DAYPAT={2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
-const TPL={
- 2:[["Full Body","Full Body"],["Upper / Lower","Upper|Lower"]],
- 3:[["Full Body","Full Body"],["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
- 4:[["Upper / Lower","Upper|Lower"],["Full Body","Full Body"],["Push / Pull / Legs + Upper","Push|Pull|Legs|Upper"],["Body-part split","Chest + Triceps|Back + Biceps|Legs|Shoulders"]],
- 5:[["Push / Pull / Legs + Upper / Lower","Push|Pull|Legs|Upper|Lower"],["Body-part split","Chest|Back|Legs|Shoulders|Arms"],["Upper / Lower / Full Body","Upper|Lower|Full Body"]],
- 6:[["Push / Pull / Legs","Push|Pull|Legs"],["Upper / Lower","Upper|Lower"],["Full Body","Full Body"]],
-};
-TPL[7]=TPL[6];
 const MMAP={full:["Chest","Back","Shoulders","Quads","Hamstrings","Glutes"],upper:["Chest","Back","Shoulders","Biceps","Triceps"],lower:["Quads","Hamstrings","Glutes","Calves"],legs:["Quads","Hamstrings","Glutes","Calves"],push:["Chest","Shoulders","Triceps"],pull:["Back","Biceps"],arms:["Biceps","Triceps"],chest:["Chest"],back:["Back"],shoulders:["Shoulders"],triceps:["Triceps"],biceps:["Biceps"]};
 const musclesFor=n=>{const st=new Set();n.toLowerCase().split(/[^a-z]+/).forEach(w=>(MMAP[w]||[]).forEach(x=>st.add(x)));return MUSCLES.filter(x=>st.has(x))};
 const newId=()=>"W_"+Math.random().toString(36).slice(2,8);
-const restFor=n=>DAYS.filter((d,i)=>!(DAYPAT[n]||DAYPAT[4]).includes(i));
-DAYPAT[1]=[0];
-function startWizard(f){flow=f;const ids=liveIds();
-  wz={step:1,mode,days:Math.min(7,Math.max(2,mode==="rotate"?ids.length:DAYS.filter(d=>sched[d]&&sched[d]!=="REST").length||4)),
-    ws:ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()})),sched:{...sched},order:ids.slice(),tpl:ids.length?"keep":"0",rest:null};
-  wz.rest=mode==="rotate"&&restDays.length?restDays.slice():mode==="fixed"&&ids.length?DAYS.filter(d=>!sched[d]||sched[d]==="REST"):restFor(wz.days);wz.days=7-wz.rest.length;
+// ---------- plan setup: "My week" ----------
+// One screen: each weekday is Rest or a workout. A workout can sit on several days.
+let mw=null;
+function startWizard(f){flow=f;
+  const known=[...new Set([...liveIds(),...order.filter(id=>PLAN[id])])];
+  mw={sched:Object.fromEntries(DAYS.map(d=>[d,mode==="fixed"&&PLAN[sched[d]]?sched[d]:"REST"])),ws:known.slice(),added:{}};
+  if(mode==="rotate"){const ids=liveIds(),train=DAYS.filter(d=>!restDays.includes(d));train.forEach((d,i)=>{if(ids.length)mw.sched[d]=ids[i%ids.length]})}
   view="su";render();window.scrollTo(0,0)}
-function wzAssign(){const pat=DAYS.map((d,i)=>i).filter(i=>!wz.rest.includes(DAYS[i]));wz.sched=Object.fromEntries(DAYS.map(d=>[d,"REST"]));
-  if(wz.ws.length)pat.forEach((di,i)=>wz.sched[DAYS[di]]=wz.ws[i%wz.ws.length].id);wz.order=wz.ws.map(w=>w.id)}
-function wzSync(){const ids=wz.ws.map(w=>w.id);wz.order=wz.order.filter(id=>ids.includes(id)).concat(ids.filter(id=>!wz.order.includes(id)));
-  DAYS.forEach(d=>{if(!ids.includes(wz.sched[d]))wz.sched[d]="REST"})}
+const mwName=id=>mw.added[id]||(PLAN[id]&&PLAN[id].t)||"Workout";
 function renderWizard(m){
-  if(!wz)return startWizard(flow);
-  const st=wz.step,head=`<div class="step">${flow==="meso"?`Mesocycle ${mesoOf(wkWeek)} · `:""}Step ${st} of 4</div>`;
-  const nav=(next,back)=>`<button class="btn" id="zn">${next}</button><button class="btn alt" id="zb" style="margin-top:8px">${back}</button>`;
-  let h="";
-  if(st===1){
-    h=`${head}<h2 class="ptitle">How do you train?</h2><div class="sub" style="margin-bottom:12px">You can change all of this later in Settings.</div>
-    <div class="ex"><div class="lab">Training days per week</div><div class="nums">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===wz.days?"on":""}" data-wd="${n}">${n}</button>`).join("")}</div>
-     <div class="lab" style="margin-top:14px">Rest days</div><div class="meta" style="margin:-4px 0 0">Tap the days you want off.</div>
-     <div class="wkd">${DAYS.map((d,i)=>`<button class="${wz.rest.includes(d)?"rs":"on"}" data-s1="${d}"><span>${"MTWTFSS"[i]}</span><i>${wz.rest.includes(d)?"R":"✓"}</i></button>`).join("")}</div>
-     <div class="wsum"><b>${wz.days}</b> training day${wz.days===1?"":"s"} · <b>${7-wz.days}</b> rest day${7-wz.days===1?"":"s"}</div><div class="meta" id="s1msg"></div></div>
-    <div class="ex"><div class="lab">Schedule</div>
-     <button class="opt ${wz.mode==="rotate"?"on":""}" data-wm="rotate"><span class="radio"></span><span><b>Rotate in order</b><small>Your workouts repeat in order, for example Upper → Lower → Upper… Train whenever you can, and Home shows what’s next.</small></span></button>
-     <button class="opt ${wz.mode==="fixed"?"on":""}" data-wm="fixed"><span class="radio"></span><span><b>Fixed days</b><small>Each workout belongs to set weekdays, for example Upper on Monday and Thursday.</small></span></button></div>
-    ${nav("Next: pick a template",flow==="onb"?"Skip, use the default plan":flow==="meso"?"Skip, keep my current plan":"Cancel")}`}
-  else if(st===2){
-    const opts=[];if(wz.ws.length&&liveIds().length)opts.push(["keep","Keep my current workouts",liveIds().map(id=>PLAN[id].t).join(" · "),"Current"]);
-    (TPL[wz.days]||[]).forEach(([n,l],i)=>{const w=l.split("|"),r=wz.days/w.length;opts.push([String(i),n,w.join(" · ")+(w.length<wz.days?(Number.isInteger(r)?` · ${w.length>1?"each ":""}${r}× a week`:" · repeated through the week"):""),i===0?"Popular":""])});
-    opts.push(["scratch","Start from scratch","Name your own workouts",""]);
-    h=`${head}<h2 class="ptitle">Pick a starting point</h2><div class="sub" style="margin-bottom:12px">Suggested for ${wz.days} training day${wz.days===1?"":"s"} and ${7-wz.days} rest day${7-wz.days===1?"":"s"} a week. Templates come empty: you add the exercises.</div>
-    ${opts.map(([k,n,l,pill])=>`<button class="ex tpl ${wz.tpl===k?"sel":""}" data-tp="${k}"><span><b>${esc(n)}</b><small>${esc(l)}</small></span>${pill?`<span class="pill">${pill}</span>`:""}</button>`).join("")}
-    ${nav("Next: your workouts","Back")}`}
-  else if(st===3){
-    h=`${head}<h2 class="ptitle">Your workouts</h2><div class="sub" style="margin-bottom:12px">Name each workout and tap the muscle groups it trains.</div>
-    ${wz.ws.map((w,i)=>`<div class="ex"><div class="name"><input type="text" data-wn="${i}" value="${esc(w.t)}" placeholder="Workout name"><button class="chip" data-wr="${i}">Remove</button></div>
-     <div class="chips wrapc">${MUSCLES.map(x=>`<button class="chip ${w.m.includes(x)?"on":""}" data-wc="${i}" data-mu="${x}">${x}</button>`).join("")}</div></div>`).join("")}
-    ${wz.ws.length?"":`<div class="empty">No workouts yet. Add your first one below.</div>`}
-    <button class="btn alt" id="zadd" style="margin-bottom:12px">+ Add workout</button>
-    <div class="meta" id="zmsg"></div>${nav(wz.mode==="rotate"?"Next: set the order":"Next: pick the days","Back")}`}
-  else{
-    const ab=w=>abbr(w.id,w.t);
-    h=`${head}<h2 class="ptitle">${wz.mode==="rotate"?"Rotation order":"Training days"}</h2>`;
-    if(wz.mode==="rotate"){const ws=wz.order.map(id=>wz.ws.find(w=>w.id===id)).filter(Boolean);
-      h+=`<div class="sub" style="margin-bottom:12px">You’ll go through these in order, then start again.</div><div class="ex" style="padding:4px 12px"><div id="zsrt">${ws.map((w,i)=>`<div class="rot srt-item" data-i="${i}"><span class="num">${i+1}</span><span style="flex:1"><b>${esc(w.t||"Workout")}</b><div class="meta" style="margin:0">${w.m.join(" · ")||"No muscle groups"}</div></span>${GRIP}</div>`).join("")}</div></div><div class="meta" style="margin:-4px 0 10px">Hold ≡ and drag to change the order.</div>`}
-    else{const used=DAYS.filter(d=>wz.sched[d]!=="REST").length;
-      h+=`<div class="sub" style="margin-bottom:12px">Tap the days for each workout. A workout can go on more than one day. ${used} training day${used===1?"":"s"} picked.</div>
-      ${wz.ws.map(w=>`<div class="ex"><b>${esc(w.t||"Workout")}</b>${DAYS.some(d=>wz.sched[d]===w.id)?"":`<span class="meta" style="color:var(--accent)"> · no days picked yet</span>`}<div class="wkd">${DAYS.map((d,i)=>{const o=wz.sched[d],mine=o===w.id,other=o!=="REST"&&!mine?wz.ws.find(x=>x.id===o):null;
-        return `<button class="${mine?"on":other?"tk":""}" data-fw="${w.id}" data-fd="${d}"><span>${"MTWTFSS"[i]}</span><i>${mine?"✓":other?esc(ab(other)):""}</i></button>`}).join("")}</div></div>`).join("")}`}
-    const restSet=wz.mode==="rotate"?wz.rest:DAYS.filter(d=>wz.sched[d]==="REST");
-    h+=`<div class="ex"><b>Rest days</b><span class="meta"> · ${restSet.length} a week</span>
-      <div class="meta" style="margin:2px 0 0">${wz.mode==="rotate"?"Physiq won’t suggest a workout on these days. Tap to change.":"Days with no workout are rest days. Tap a training day to make it a rest day."}</div>
-      <div class="wkd">${DAYS.map((d,i)=>`<button class="${restSet.includes(d)?"rs":""}" data-rd="${d}"><span>${"MTWTFSS"[i]}</span><i>${restSet.includes(d)?"R":""}</i></button>`).join("")}</div>
-      <div class="meta" id="rdmsg" style="margin-top:6px"></div></div>`;
-    h+=nav("Finish and add exercises","Back")}
-  m.innerHTML=h;
-  const go=n=>{wz.step=n;render();window.scrollTo(0,0)};
-  $("#zb").onclick=()=>{if(st>1)return go(st-1);const back=flow==="onb"||flow==="meso"?"home":"settings";wz=null;flow=null;view=back;render()};
-  if(st===1){
-    m.querySelectorAll("[data-wd]").forEach(b=>b.onclick=()=>{wz.days=+b.dataset.wd;wz.rest=restFor(wz.days);if(wz.tpl!=="keep")wz.tpl="0";render()});
-    m.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{wz.mode=b.dataset.wm;render()});
-    m.querySelectorAll("[data-s1]").forEach(b=>b.onclick=()=>{const d=b.dataset.s1,on=wz.rest.includes(d);
-      if(!on&&wz.rest.length>=6){$("#s1msg").textContent="Keep at least one training day.";return}
-      wz.rest=on?wz.rest.filter(x=>x!==d):DAYS.filter(x=>wz.rest.includes(x)||x===d);wz.days=7-wz.rest.length;if(wz.tpl!=="keep")wz.tpl="0";render()});
-    $("#zn").onclick=()=>go(2)}
-  else if(st===2){
-    m.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{wz.tpl=b.dataset.tp;render()});
-    $("#zn").onclick=()=>{const k=wz.tpl;
-      if(k==="keep"){const ids=liveIds();wz.ws=ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()}));wz.order=(mode==="rotate"?order:ids).filter(id=>ids.includes(id));wz.sched={...sched};
-        if(wz.mode==="fixed"&&!DAYS.some(d=>ids.includes(wz.sched[d])))wzAssign()}
-      else if(k==="scratch"){wz.ws=Array.from({length:Math.min(wz.days,6)},(_,i)=>({id:newId(),t:"Workout "+(i+1),m:[]}));wzAssign()}
-      else{const t=(TPL[wz.days]||[])[+k];if(t){wz.ws=t[1].split("|").map(n=>({id:newId(),t:n,m:musclesFor(n)}));wzAssign()}}
-      go(3)}}
-  else if(st===3){
-    m.querySelectorAll("[data-wn]").forEach(el=>el.oninput=()=>{wz.ws[+el.dataset.wn].t=el.value.replace(/\|/g,"/")});
-    m.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{const w=wz.ws[+b.dataset.wc],x=b.dataset.mu;w.m=w.m.includes(x)?w.m.filter(y=>y!==x):MUSCLES.filter(y=>w.m.includes(y)||y===x);render()});
-    m.querySelectorAll("[data-wr]").forEach(b=>b.onclick=()=>{wz.ws.splice(+b.dataset.wr,1);wzSync();render()});
-    $("#zadd").onclick=()=>{wz.ws.push({id:newId(),t:"Workout "+(wz.ws.length+1),m:[]});wzSync();render();
-      const l=m.querySelectorAll("[data-wn]");if(l.length){l[l.length-1].focus();l[l.length-1].select()}};
-    $("#zn").onclick=()=>{wz.ws.forEach(w=>w.t=w.t.trim());if(!wz.ws.length){$("#zmsg").textContent="Add at least one workout.";return}
-      if(wz.ws.some(w=>!w.t)){$("#zmsg").textContent="Give every workout a name.";return}
-      wzSync();if(wz.mode==="fixed"&&!DAYS.some(d=>wz.sched[d]!=="REST"))wzAssign();go(4)}}
-  else{
-    if($("#zsrt"))sortable($("#zsrt"),o=>{const cur=wz.order.filter(id=>wz.ws.some(w=>w.id===id));wz.order=o.map(i=>cur[i]);render()});
-    m.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{const d=b.dataset.fd,id=b.dataset.fw;wz.sched[d]=wz.sched[d]===id?"REST":id;render()});
-    m.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{const d=b.dataset.rd;
-      if(wz.mode==="rotate"){const on=wz.rest.includes(d);if(!on&&wz.rest.length>=6){$("#rdmsg").textContent="Keep at least one training day.";return}
-        wz.rest=on?wz.rest.filter(x=>x!==d):DAYS.filter(x=>wz.rest.includes(x)||x===d);render();return}
-      if(wz.sched[d]!=="REST"){wz.sched[d]="REST";render()}else $("#rdmsg").textContent="To train on this day, tap its circle under a workout above."});
-    $("#zn").onclick=finishWizard}
-}
+  if(!mw)return startWizard(flow);
+  const train=DAYS.filter(d=>mw.sched[d]!=="REST").length;
+  m.innerHTML=`${flow?`<div class="step">${flow==="meso"?`Mesocycle ${mesoOf(wkWeek)} · `:""}Set up your plan</div>`:""}<h2 class="ptitle">My week</h2>
+  <div class="sub" style="margin-bottom:12px">Tap a day to choose Rest or a workout. The same workout can go on more than one day.</div>
+  <div class="sg">${DAYS.map((d,i)=>{const id=mw.sched[d],rest=id==="REST";
+    return `<button class="srow" data-day="${d}"><span class="sl"><b style="width:96px;display:inline-block">${FULL[i]}</b></span><span class="sv" style="${rest?"":"color:var(--text);font-weight:600"}">${rest?"Rest":esc(mwName(id))}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></button>`}).join("")}</div>
+  <div class="wsum" style="margin:12px 4px 14px"><b>${train}</b> training day${train===1?"":"s"} · <b>${7-train}</b> rest day${7-train===1?"":"s"}</div>
+  <button class="btn" id="zn">${flow?"Next: add exercises":"Save"}</button>
+  <button class="btn alt" id="zb" style="margin-top:8px">${flow==="onb"?"Skip, use the default plan":flow==="meso"?"Skip, keep my current plan":"Cancel"}</button>`;
+  m.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>pickDay(b.dataset.day));
+  $("#zb").onclick=()=>{const back=flow?"home":"settings";mw=null;flow=null;view=back;render()};
+  $("#zn").onclick=finishWizard}
+function pickDay(d){
+  const close=()=>$("#modal").classList.remove("on"),cur=mw.sched[d],i=DAYS.indexOf(d);
+  const tick=x=>x===cur?`<span style="color:var(--accent);font-weight:700">✓</span>`:"";
+  $("#sheet").innerHTML=`<div class="shr"><button class="chip" id="back">‹ Back</button><h2>${FULL[i]}</h2></div>
+  <div class="sg"><button class="srow" data-pick="REST"><span class="sl">Rest day</span>${tick("REST")}</button>
+  ${mw.ws.map(id=>`<button class="srow" data-pick="${id}"><span class="sl">${esc(mwName(id))}</span>${tick(id)}</button>`).join("")}</div>
+  <div class="lab" style="margin:16px 0 6px">New workout</div>
+  <div class="row" style="margin:0"><input type="text" id="nwn" placeholder="e.g. Upper, Legs, Push" autocomplete="off"><button class="btn" id="nwa" style="width:auto;padding:0 18px">Add</button></div>
+  <div class="meta" id="nwmsg" style="margin-top:6px"></div>`;
+  $("#modal").classList.add("on");
+  const set=id=>{mw.sched[d]=id;close();render()};
+  $("#back").onclick=close;
+  $("#sheet").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>set(b.dataset.pick));
+  const add=()=>{const t=$("#nwn").value.replace(/\|/g,"/").trim();if(!t){$("#nwmsg").textContent="Type a name for the workout.";return}
+    const same=mw.ws.find(id=>mwName(id).toLowerCase()===t.toLowerCase());if(same)return set(same);
+    const id=newId();mw.added[id]=t;mw.ws.push(id);set(id)};
+  $("#nwa").onclick=add;$("#nwn").onkeydown=e=>{if(e.key==="Enter")add()}}
 async function finishWizard(){
   if(flow==="meso")for(const k of Object.keys(logs))if((k.startsWith("sub|")||k.startsWith("sets|"))&&atWeek(k,wkWeek)!=null)await setFrom(k,wkWeek,null);
-  wz.ws.forEach(w=>{if(PLAN[w.id]){PLAN[w.id].t=w.t;PLAN[w.id].m=w.m.slice()}else PLAN[w.id]={t:w.t,m:w.m.slice(),x:[]}});
-  mode=wz.mode;const ids=wz.ws.map(w=>w.id);
-  order=(wz.mode==="rotate"?wz.order:ids).filter(id=>ids.includes(id));
-  if(wz.mode==="fixed")sched={...wz.sched};
-  DAYS.forEach(d=>{if(!ids.includes(sched[d]))sched[d]="REST"});
-  restDays=wz.mode==="rotate"?wz.rest.slice():DAYS.filter(d=>sched[d]==="REST");
+  Object.entries(mw.added).forEach(([id,t])=>{if(DAYS.some(d=>mw.sched[d]===id)&&!PLAN[id])PLAN[id]={t,m:musclesFor(t),x:[]}});
+  sched={...mw.sched};mode="fixed";order=[...new Set(DAYS.map(d=>sched[d]).filter(x=>x!=="REST"))];restDays=DAYS.filter(d=>sched[d]==="REST");
   await wPut({k:"_sched",s:sched});await wPut({k:"_mode",mode,order,rest:restDays});await savePlan();
-  exSel=ids[0]||null;wkRot=null;rotOcc=0;wz=null;view="editex";render();window.scrollTo(0,0)}
-
+  const empty=order.find(id=>!PLAN[id].x.length);
+  wkRot=null;rotOcc=0;mw=null;
+  if(flow||empty){exSel=empty||order[0]||null;view="editex"}else{flow=null;view="settings"}
+  render();window.scrollTo(0,0)}
 // ---------- dates ----------
 const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 
@@ -1056,7 +991,7 @@ function renderSettings(m){
   m.innerHTML=`<div class="shead"><h2>Settings</h2><button class="chip" id="bk">Done</button></div>
   <div class="sgh">Training</div>
   <div class="sg">
-    ${row("cw",ic("var(--accent)",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),"Set up your plan",mode==="rotate"?"Rotation":"Fixed days")}
+    ${row("cw",ic("var(--accent)",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),"My week",mode==="rotate"?"Rotation":`${DAYS.filter(d=>sched[d]&&sched[d]!=="REST").length} training days`)}
     ${row("ee",ic("#ff9500",'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),"Edit exercises","")}
   </div>
   <div class="sgf">${isDeload(wkWeek)?`Deload week, between Mesocycle ${mesoOf(wkWeek)} and ${mesoOf(wkWeek)+1}`:`Mesocycle ${mesoOf(wkWeek)} · ${wkLabel(wkWeek)}`}. Each mesocycle is ${MESO} training weeks; deload weeks are not counted.</div>

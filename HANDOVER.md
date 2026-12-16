@@ -34,8 +34,8 @@ The app has five tabs along the bottom, plus Settings, which opens from the gear
 | Workouts | Week and day picker, labelled "Week N of 12" and "Mesocycle N". Each exercise shows sets, reps, RIR, tempo and rest, and has weight (kg) and reps boxes per set. Shows "Last time" from the previous training week. Running total of sets and volume. |
 | Swap exercise | Searchable exercise library grouped by muscle, or type your own. Pinned header with a Back button. A swap applies from the current week onwards; earlier weeks keep their history. Reset to program undoes it from that week on. |
 | + Set / − Set | Changes the number of sets for an exercise from the current week onwards. Hidden during deload weeks. |
-| Plan setup | Four steps: training days per week and schedule (**Rotate in order** or **Fixed days**); an empty template for that many days (or keep current, or start from scratch); name each workout and tap its muscle groups; then set the rotation order or tap the days for each workout (a workout can sit on several days). Then add exercises. Opened from Settings → Set up your plan, the first-launch welcome, and the start of each mesocycle. |
-| Rotation mode | Workouts tab shows the workouts as chips with the next one marked; doing a workout again in the same calendar week creates Session 2. Home shows Next up (or In progress within 3 hours of logging) and this week's pass through the rotation. Mesocycle weeks stay calendar weeks. |
+| Plan setup (My week) | One screen, Monday to Sunday: tap a day to choose Rest, an existing workout, or type a new workout. The same workout can go on several days. Shows the training/rest count; new workouts go straight to adding exercises. Opened from Settings → My week, the first-launch welcome, and the start of each mesocycle. |
+| Rotation mode | No longer offered in setup (plans are set by weekday). Code still reads older rotation plans; opening My week converts them to weekdays. |
 | Mesocycles | 12 training weeks, then a deload week. Going past week 12 prompts the deload (half the sets, about 50–60% weight, RIR 4–5). After the deload, the next mesocycle offers "Set up a new plan" or "Keep my current plan". Each mesocycle keeps the plan it used. |
 | Cardio (Home → Cardio tile) | Log sessions (type, date, minutes, optional km, calories, average heart rate) with pace or speed shown; weekly goal in minutes (default 150) with a progress bar; 8-week minutes chart; tap a session to edit or delete. Home's third tile shows this week's cardio minutes. |
 | Progress | Pick an exercise to see a chart and table of average volume per set (kg × reps) by week. Deload weeks are left out. |
@@ -55,7 +55,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v51`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v52`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -102,6 +102,7 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 16 Dec | Simpler plan setup: one My week screen replaces the 4-step setup (templates, muscle chips, rotation, rest-day pickers) |
 | 16 Dec | Setup step 1 asks training days and which weekdays are rest days |
 | 16 Dec | Drag to reorder exercises and workouts (Edit exercises) and the rotation order (setup) |
 | 8 Dec | Cardio types: Walk, Recumbent bike, Cycle, Stair master |

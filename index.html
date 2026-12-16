@@ -211,6 +211,7 @@ h1{letter-spacing:-.02em}
 .th{border-radius:12px}
 .th span{padding:22px 8px 7px;display:flex;flex-direction:column;gap:1px;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 .th span b{font-size:12px;font-weight:700}
+.ckh{display:flex;align-items:baseline;justify-content:space-between;margin:14px 2px 8px}.ckh b{font-size:17px}.ckh span{font-size:13px;color:var(--muted)}
 .th span em{font-style:normal;font-size:10.5px;opacity:.85}
 /* floating pill tab bar */
 :root{--glass:rgba(255,255,255,.78);--glass-edge:rgba(0,0,0,.08);--tab-on:rgba(118,118,128,.14);--tab-ink:#1c1c1e}
@@ -296,8 +297,13 @@ let view="home", selA=null, selB=null, pos=50, pick=null, del=null, lpAt=0;
 const fmt=d=>{try{const x=new Date(d+"T12:00:00"),o={day:"numeric",month:"short"};if(x.getFullYear()!==new Date().getFullYear())o.year="numeric";return x.toLocaleDateString(undefined,o)}catch(e){return d}};
 const today=()=>new Date().toISOString().slice(0,10);
 const urlOf=p=>p.data;
-const nm=p=>(p.label?p.label+" · ":"")+fmt(p.date);
-const tlab=p=>`${p.label?`<b>${esc(p.label)}</b>`:""}<em>${fmt(p.date)}</em>`;
+// Check-ins: photos on the same date belong to one check-in, numbered by date (Week 1, Week 2...).
+// A photo can also have its own name (custom:true), e.g. "Front"; otherwise it has no name of its own.
+const ckMap=()=>{const ds=[...new Set(photos.map(p=>p.date))].sort();return Object.fromEntries(ds.map((d,i)=>[d,i+1]))};
+const ckWeek=p=>`Week ${ckMap()[p.date]||1}`;
+const ownName=p=>p.custom&&p.label?p.label:"";
+const nm=p=>ckWeek(p)+(ownName(p)?" · "+ownName(p):"")+" · "+fmt(p.date);
+const tlab=p=>ownName(p)?`<b>${esc(ownName(p))}</b>`:"";
 
 function shrink(file){return new Promise((res,rej)=>{
   const im=new Image(),fr=new FileReader();fr.onerror=()=>rej();fr.onload=()=>{im.src=fr.result};fr.readAsDataURL(file);
@@ -331,10 +337,11 @@ function render(){
         <button class="btn" id="pgo" ${pick.length===2?"":"disabled"} style="margin-bottom:12px">Compare selected</button>`
       :`<div class="row" style="margin:8px 0 ${photos.length>=2?"8px":"12px"}"><button class="btn" id="pcam">Take photo</button><label class="btn alt" for="file" style="display:block;text-align:center">Add from library</label></div>${photos.length>=2?`<button class="btn alt" id="psel" style="margin-bottom:12px">Select to compare</button>`:""}`;
     m.innerHTML=warn+top+
-    (photos.length?`<div class="grid">${photos.map(p=>{
-      if(deleting){const on=del.includes(p.id);return `<div class="th ${on?"picked":"dim"}" data-id="${p.id}"><img src="${urlOf(p)}" alt="">${on?`<b class="pk">✓</b>`:`<b class="pk off"></b>`}<span>${tlab(p)}</span></div>`}
+    (photos.length?(()=>{const map=ckMap(),groups={};photos.forEach(x=>(groups[x.date]=groups[x.date]||[]).push(x));
+      return Object.keys(groups).sort().reverse().map(dte=>`<div class="ckh"><b>Week ${map[dte]}</b><span>${fmt(dte)} · ${groups[dte].length} photo${groups[dte].length===1?"":"s"}</span></div><div class="grid">${groups[dte].map(p=>{
+      if(deleting){const on=del.includes(p.id);return `<div class="th ${on?"picked":"dim"}" data-id="${p.id}"><img src="${urlOf(p)}" alt="">${on?`<b class="pk">✓</b>`:`<b class="pk off"></b>`}${tlab(p)?`<span>${tlab(p)}</span>`:""}</div>`}
       const i=picking?pick.indexOf(p.id):-1;
-      return `<div class="th ${i>=0?"picked":""} ${picking&&i<0?"dim":""}" data-id="${p.id}"><img src="${urlOf(p)}" alt="">${i>=0?`<b class="pk">${i+1}</b>`:""}<span>${tlab(p)}</span></div>`}).join("")}</div>`
+      return `<div class="th ${i>=0?"picked":""} ${picking&&i<0?"dim":""}" data-id="${p.id}"><img src="${urlOf(p)}" alt="">${i>=0?`<b class="pk">${i+1}</b>`:""}${tlab(p)?`<span>${tlab(p)}</span>`:""}</div>`}).join("")}</div>`).join("")})()
     :`<div class="empty">No photos yet.<br>Add your first weekly photo to get started.</div>`)+
     (picking||deleting?"":`<p class="note">Tip: hold down on a photo to select several and delete them at once. Keep the same pose, lighting and distance each week. Photos are saved in this browser’s storage on your iPhone. Clearing Safari website data or deleting the Home Screen app can erase them.</p>`);
     m.querySelectorAll(".th").forEach(e=>{const id=+e.dataset.id;let t=null,sx=0,sy=0,held=false;
@@ -382,7 +389,7 @@ function setPos(p){pos=p;const t=$("#top"),b=$("#bar");if(!t)return;t.style.clip
 function openSheet(id){
   const p=photos.find(x=>x.id===id);if(!p)return;
   $("#sheet").innerHTML=`<img src="${urlOf(p)}" alt="">
-    <div class="row"><div style="flex:1"><label>Label</label><input type="text" id="lb" value="${(p.label||"").replace(/"/g,"&quot;")}" placeholder="e.g. Week 4"></div>
+    <div class="meta" style="margin:10px 0 0">${ckWeek(p)} check-in · photos with the same date are grouped together.</div><div class="row"><div style="flex:1"><label>Name (optional)</label><input type="text" id="lb" value="${esc(ownName(p))}" placeholder="e.g. Front, Side, Back"></div>
     <div style="flex:1"><label>Date</label><input type="date" id="dt" value="${p.date}"></div></div>
     <div class="row"><button class="btn" id="sv">Save</button></div>
     <div class="row"><button class="btn del" id="dl">Delete photo</button></div>
@@ -390,7 +397,7 @@ function openSheet(id){
   $("#modal").classList.add("on");
   const close=()=>{$("#modal").classList.remove("on")};
   $("#cl").onclick=close;
-  $("#sv").onclick=async()=>{p.label=$("#lb").value.trim();p.date=$("#dt").value||p.date;await pPut(p);close();load()};
+  $("#sv").onclick=async()=>{const n=$("#lb").value.trim();if(n){p.label=n;p.custom=true}else{delete p.label;delete p.custom}p.date=$("#dt").value||p.date;await pPut(p);close();load()};
   let armed=false;$("#dl").onclick=async()=>{if(!armed){armed=true;$("#dl").textContent="Tap again to confirm delete";$("#dl").style.background="var(--accent)";$("#dl").style.color="#fff";return}await pDel(id);close();load()};
 }
 $("#modal").onclick=e=>{if(e.target.id==="modal")$("#modal").classList.remove("on")};
@@ -1162,7 +1169,7 @@ document.addEventListener("keydown",e=>{if($("#cam").hidden)return;
   if(REMOTE_KEYS.includes(e.key)||[13,32,174,175].includes(e.keyCode)){e.preventDefault();if(!e.repeat)camShutter()}});
 $("#cre").onclick=()=>{camShot=null;$("#cprev").hidden=true;$("#cvid").hidden=false;$("#cbot").hidden=false;$("#cdone").hidden=true;camUI()};
 $("#csave").onclick=async()=>{if(!camShot)return;const n=photos.length+1;
-  await pPut({id:Date.now(),date:localDay(),label:"Week "+n,data:camShot});camClose();view="gal";await load()};
+  await pPut({id:Date.now(),date:localDay(),data:camShot});camClose();view="gal";await load()};
 
 $("#file").onchange=async e=>{
   const files=[...e.target.files];e.target.value="";
@@ -1170,7 +1177,7 @@ $("#file").onchange=async e=>{
   for(const f of files){
     try{const data=await shrink(f);n++;
       const d=f.lastModified?new Date(f.lastModified).toISOString().slice(0,10):today();
-      await pPut({id:Date.now()+n,date:d,label:"Week "+n,data});
+      await pPut({id:Date.now()+n,date:d,data});
     }catch(err){console.error("add failed")}
   }
   load();

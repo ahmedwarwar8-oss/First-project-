@@ -55,7 +55,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 | File | Purpose |
 | --- | --- |
 | `index.html` | The entire app: layout, styles and code |
-| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v52`) |
+| `sw.js` | Service worker. Network first, falls back to cache when offline. Holds `VERSION` (now `progress-v53`) |
 | `manifest.webmanifest` | App name (Physiq), colours (accent `#e8412c`), icons, standalone display |
 | `icons/` | Home-screen icons: 180 px Apple icon, 192 and 512 px, and a 512 px maskable icon |
 | `README.md` | Setup, hosting and install instructions |
@@ -63,7 +63,7 @@ The whole app is one HTML file with plain JavaScript and CSS: no framework, no b
 
 **Data storage.** IndexedDB database `progress-photos` (the name is kept from the prototype so existing data still loads). It has two stores:
 
-- `p` holds photos: `{id, date, label, data}`, where `data` is a JPEG data URL.
+- `p` holds photos: `{id, date, data, label?, custom?}`, where `data` is a JPEG data URL. Photos with the same `date` form one check-in, numbered by date (Week 1, Week 2…); `label` is only used when `custom` is true (a photo's own name, e.g. Front).
 - `w` holds everything else as `{k, ...}` records, keyed by `k`.
 
 | Key pattern | Holds |
@@ -102,6 +102,7 @@ The app went through 23 updates over two days, from the original artifact to Phy
 
 | Date (2026) | Change |
 | --- | --- |
+| 16 Dec | Photos grouped into check-ins by date (same date = same week label), with a header per check-in |
 | 16 Dec | Simpler plan setup: one My week screen replaces the 4-step setup (templates, muscle chips, rotation, rest-day pickers) |
 | 16 Dec | Setup step 1 asks training days and which weekdays are rest days |
 | 16 Dec | Drag to reorder exercises and workouts (Edit exercises) and the rotation order (setup) |

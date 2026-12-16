@@ -172,6 +172,8 @@ header{min-height:62px}
 .wkd button i{display:flex;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);margin:4px auto 0;align-items:center;justify-content:center;font-style:normal;font-size:10px;color:var(--text)}
 .wkd button.on i{background:var(--accent);border-color:var(--accent);color:#fff;font-size:14px}
 .wkd button.tk i{opacity:.5}
+.wsum{margin-top:12px;font-size:15px;color:var(--muted)}.wsum b{color:var(--text);font-size:17px}
+.nums{gap:5px}.nums button{font-size:16px}
 .grip{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;color:var(--muted);touch-action:none;cursor:grab;flex:0 0 44px}
 .srt-item{background:var(--card);transition:box-shadow .15s,transform .15s}
 .srt-item.drag{position:relative;z-index:3;border-radius:12px;transform:scale(1.03);box-shadow:0 10px 28px rgba(0,0,0,.3);padding-left:8px;padding-right:8px;margin:0 -8px}
@@ -864,12 +866,13 @@ const MMAP={full:["Chest","Back","Shoulders","Quads","Hamstrings","Glutes"],uppe
 const musclesFor=n=>{const st=new Set();n.toLowerCase().split(/[^a-z]+/).forEach(w=>(MMAP[w]||[]).forEach(x=>st.add(x)));return MUSCLES.filter(x=>st.has(x))};
 const newId=()=>"W_"+Math.random().toString(36).slice(2,8);
 const restFor=n=>DAYS.filter((d,i)=>!(DAYPAT[n]||DAYPAT[4]).includes(i));
+DAYPAT[1]=[0];
 function startWizard(f){flow=f;const ids=liveIds();
   wz={step:1,mode,days:Math.min(7,Math.max(2,mode==="rotate"?ids.length:DAYS.filter(d=>sched[d]&&sched[d]!=="REST").length||4)),
     ws:ids.map(id=>({id,t:PLAN[id].t,m:(PLAN[id].m||[]).slice()})),sched:{...sched},order:ids.slice(),tpl:ids.length?"keep":"0",rest:null};
-  wz.rest=mode==="rotate"&&restDays.length?restDays.slice():restFor(wz.days);
+  wz.rest=mode==="rotate"&&restDays.length?restDays.slice():mode==="fixed"&&ids.length?DAYS.filter(d=>!sched[d]||sched[d]==="REST"):restFor(wz.days);wz.days=7-wz.rest.length;
   view="su";render();window.scrollTo(0,0)}
-function wzAssign(){const pat=DAYPAT[wz.days]||DAYPAT[4];wz.sched=Object.fromEntries(DAYS.map(d=>[d,"REST"]));
+function wzAssign(){const pat=DAYS.map((d,i)=>i).filter(i=>!wz.rest.includes(DAYS[i]));wz.sched=Object.fromEntries(DAYS.map(d=>[d,"REST"]));
   if(wz.ws.length)pat.forEach((di,i)=>wz.sched[DAYS[di]]=wz.ws[i%wz.ws.length].id);wz.order=wz.ws.map(w=>w.id)}
 function wzSync(){const ids=wz.ws.map(w=>w.id);wz.order=wz.order.filter(id=>ids.includes(id)).concat(ids.filter(id=>!wz.order.includes(id)));
   DAYS.forEach(d=>{if(!ids.includes(wz.sched[d]))wz.sched[d]="REST"})}
@@ -880,7 +883,10 @@ function renderWizard(m){
   let h="";
   if(st===1){
     h=`${head}<h2 class="ptitle">How do you train?</h2><div class="sub" style="margin-bottom:12px">You can change all of this later in Settings.</div>
-    <div class="ex"><div class="lab">Training days per week</div><div class="nums">${[2,3,4,5,6,7].map(n=>`<button class="${n===wz.days?"on":""}" data-wd="${n}">${n}</button>`).join("")}</div></div>
+    <div class="ex"><div class="lab">Training days per week</div><div class="nums">${[1,2,3,4,5,6,7].map(n=>`<button class="${n===wz.days?"on":""}" data-wd="${n}">${n}</button>`).join("")}</div>
+     <div class="lab" style="margin-top:14px">Rest days</div><div class="meta" style="margin:-4px 0 0">Tap the days you want off.</div>
+     <div class="wkd">${DAYS.map((d,i)=>`<button class="${wz.rest.includes(d)?"rs":"on"}" data-s1="${d}"><span>${"MTWTFSS"[i]}</span><i>${wz.rest.includes(d)?"R":"✓"}</i></button>`).join("")}</div>
+     <div class="wsum"><b>${wz.days}</b> training day${wz.days===1?"":"s"} · <b>${7-wz.days}</b> rest day${7-wz.days===1?"":"s"}</div><div class="meta" id="s1msg"></div></div>
     <div class="ex"><div class="lab">Schedule</div>
      <button class="opt ${wz.mode==="rotate"?"on":""}" data-wm="rotate"><span class="radio"></span><span><b>Rotate in order</b><small>Your workouts repeat in order, for example Upper → Lower → Upper… Train whenever you can, and Home shows what’s next.</small></span></button>
      <button class="opt ${wz.mode==="fixed"?"on":""}" data-wm="fixed"><span class="radio"></span><span><b>Fixed days</b><small>Each workout belongs to set weekdays, for example Upper on Monday and Thursday.</small></span></button></div>
@@ -889,7 +895,7 @@ function renderWizard(m){
     const opts=[];if(wz.ws.length&&liveIds().length)opts.push(["keep","Keep my current workouts",liveIds().map(id=>PLAN[id].t).join(" · "),"Current"]);
     (TPL[wz.days]||[]).forEach(([n,l],i)=>{const w=l.split("|"),r=wz.days/w.length;opts.push([String(i),n,w.join(" · ")+(w.length<wz.days?(Number.isInteger(r)?` · ${w.length>1?"each ":""}${r}× a week`:" · repeated through the week"):""),i===0?"Popular":""])});
     opts.push(["scratch","Start from scratch","Name your own workouts",""]);
-    h=`${head}<h2 class="ptitle">Pick a starting point</h2><div class="sub" style="margin-bottom:12px">Suggested for ${wz.days} days a week. Templates come empty: you add the exercises.</div>
+    h=`${head}<h2 class="ptitle">Pick a starting point</h2><div class="sub" style="margin-bottom:12px">Suggested for ${wz.days} training day${wz.days===1?"":"s"} and ${7-wz.days} rest day${7-wz.days===1?"":"s"} a week. Templates come empty: you add the exercises.</div>
     ${opts.map(([k,n,l,pill])=>`<button class="ex tpl ${wz.tpl===k?"sel":""}" data-tp="${k}"><span><b>${esc(n)}</b><small>${esc(l)}</small></span>${pill?`<span class="pill">${pill}</span>`:""}</button>`).join("")}
     ${nav("Next: your workouts","Back")}`}
   else if(st===3){
@@ -920,6 +926,9 @@ function renderWizard(m){
   if(st===1){
     m.querySelectorAll("[data-wd]").forEach(b=>b.onclick=()=>{wz.days=+b.dataset.wd;wz.rest=restFor(wz.days);if(wz.tpl!=="keep")wz.tpl="0";render()});
     m.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{wz.mode=b.dataset.wm;render()});
+    m.querySelectorAll("[data-s1]").forEach(b=>b.onclick=()=>{const d=b.dataset.s1,on=wz.rest.includes(d);
+      if(!on&&wz.rest.length>=6){$("#s1msg").textContent="Keep at least one training day.";return}
+      wz.rest=on?wz.rest.filter(x=>x!==d):DAYS.filter(x=>wz.rest.includes(x)||x===d);wz.days=7-wz.rest.length;if(wz.tpl!=="keep")wz.tpl="0";render()});
     $("#zn").onclick=()=>go(2)}
   else if(st===2){
     m.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{wz.tpl=b.dataset.tp;render()});
